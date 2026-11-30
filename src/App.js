@@ -5,7 +5,6 @@ import './App.css';
 import ChatWidget from './ChatWidget';
 
 // Lazy load components
-const TravelWizard = lazy(() => import('./TravelWizard'));
 const Login = lazy(() => import('./Login'));
 const UserProfile = lazy(() => import('./UserProfile'));
 const TripPlan = lazy(() => import('./TripPlan'));
@@ -37,10 +36,12 @@ function App() {
     );
 }
 
-// Redirect to home.html with popup wizard trigger
+// Redirect to home.html with popup wizard trigger (preserving query flags like ?edit=true)
 function RedirectToWizardModal() {
     useEffect(() => {
-        window.location.href = '/home.html?openWizard=true';
+        const params = new URLSearchParams(window.location.search);
+        params.set('openWizard', 'true');
+        window.location.href = `/home.html?${params.toString()}`;
     }, []);
     return <div>Opening trip planner... 🧭</div>;
 }

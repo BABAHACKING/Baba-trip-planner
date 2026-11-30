@@ -35,3 +35,6 @@ server/data/*.json
 .env.local
 .env.*.local
 
+# Internal agent scratch state
+.swarmlab/
+

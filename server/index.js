@@ -13,6 +13,8 @@ const placesRoutes = require('./routes/placesRoutes');
 const tripsRoutes = require('./routes/tripsRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const searchPlaceHandler = require('../api/search-place');
+const getDistrictHandler = require('../api/get-district');
 
 function createApp() {
     const app = express();
@@ -71,10 +73,18 @@ function createApp() {
     app.use('/api/trips', tripsRoutes);
     app.use('/api/ai', aiRoutes);
     app.use('/api/contact', contactRoutes);
+    app.all('/api/search-place', searchPlaceHandler);
+    app.all('/api/get-district', getDistrictHandler);
 
     app.use('/api', (req, res) => {
         res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
     });
+
+    // Serve public static assets cleanly (handles URLs with spaces/%20)
+    const publicDir = path.join(__dirname, '..', 'public');
+    if (fs.existsSync(publicDir)) {
+        app.use(express.static(publicDir));
+    }
 
     // Serve production build if requested or built without React dev server
     const buildDir = path.join(__dirname, '..', 'build');

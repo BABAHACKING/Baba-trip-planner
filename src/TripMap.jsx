@@ -33,17 +33,36 @@ L.Icon.Default.mergeOptions({
     shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
+// Haversine coordinate distance helper (approximate coordinate distance only)
+const approxCoordKm = (a, b) => {
+    if (!a || !b || typeof a.lat !== 'number' || typeof b.lat !== 'number') return 0;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+
 // Google Maps Deep-Link & Turn-by-Turn Driving Route Generators
-const getGoogleMapsDrivingRouteUrl = (locations) => {
-    if (!locations || locations.length === 0) return 'https://www.google.com/maps';
-    if (locations.length === 1) {
-        const loc = locations[0];
+const getGoogleMapsDrivingRouteUrl = (locations, pickupCoords = null) => {
+    const valid = (locations || []).filter(l => l.coordinates && typeof l.coordinates.lat === 'number');
+    let routeList = [...valid];
+    if (pickupCoords && typeof pickupCoords.lat === 'number' && typeof pickupCoords.lng === 'number') {
+        const first = routeList[0];
+        if (!first || approxCoordKm(pickupCoords, first.coordinates) > 0.5) {
+            routeList = [{ place: pickupCoords.name || 'Pickup Hub', coordinates: pickupCoords }, ...routeList];
+        }
+    }
+    if (routeList.length === 0) return 'https://www.google.com/maps';
+    if (routeList.length === 1) {
+        const loc = routeList[0];
         return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.place + ', Uttar Pradesh')}`;
     }
-    const origin = `${locations[0].coordinates.lat},${locations[0].coordinates.lng}`;
-    const destIndex = locations.length - 1;
-    const destination = `${locations[destIndex].coordinates.lat},${locations[destIndex].coordinates.lng}`;
-    const waypoints = locations.slice(1, destIndex);
+    const origin = `${routeList[0].coordinates.lat},${routeList[0].coordinates.lng}`;
+    const destIndex = routeList.length - 1;
+    const destination = `${routeList[destIndex].coordinates.lat},${routeList[destIndex].coordinates.lng}`;
+    const waypoints = routeList.slice(1, destIndex);
     let waypointsParam = '';
     if (waypoints.length > 0) {
         // Google Maps supports intermediate waypoints separated by pipe
@@ -81,6 +100,13 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
     const [modalPhotoIndex, setModalPhotoIndex] = useState(0);
 
     const { summary, itinerary = [], mapRoute } = tripPlan || {};
+
+    // Sync activeDayIndex when parent prop initialDayIndex changes
+    useEffect(() => {
+        if (typeof initialDayIndex === 'number' && initialDayIndex >= 0 && initialDayIndex < itinerary.length) {
+            setActiveDayIndex(initialDayIndex);
+        }
+    }, [initialDayIndex, itinerary.length]);
 
     // Determine transport icon and label from questionnaire
     const transportMode = summary?.transport || 'cab';
@@ -140,8 +166,8 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                     timeSlot: act.timeSlot,
                     description: act.description,
                     estimatedDuration: act.estimatedDuration || '1.5 hrs',
-                    distance: act.distance || '3 km',
-                    travelTime: act.travelTime || '15 mins',
+                    distance: act.distance || '~3.0 km (Approximate distance)',
+                    travelTime: act.travelTime || '~15 mins',
                     cost: act.estimatedCost,
                     coordinates: act.coordinates,
                     image: act.image,
@@ -149,11 +175,28 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                     googleImagesUrl: act.googleImagesUrl || `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(act.place + ' ' + (act.destination || 'Uttar Pradesh'))}`,
                     googleMapsUrl: act.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.place + ', Uttar Pradesh')}`,
                     insiderTip: act.insiderTip,
+                    recommendationReason: act.recommendationReason || act.recommendationMeta?.reason || null,
                     stay: act.stay,
                     meal: act.meal
                 };
             });
     }, [currentDay, transportMode]);
+
+    // Keep activePlaceId & selectedPlaceModal synced when tripPlan stops swap
+    useEffect(() => {
+        const activeList = selectedView === 'circuit' ? circuitLocations : dayLocations;
+        if (activePlaceId && !activeList.some((loc) => loc.id === activePlaceId)) {
+            setActivePlaceId(null);
+        }
+        if (selectedPlaceModal) {
+            const refreshed = activeList.find((loc) => loc.id === selectedPlaceModal.id);
+            if (!refreshed) {
+                setSelectedPlaceModal(null);
+            } else if (refreshed !== selectedPlaceModal) {
+                setSelectedPlaceModal(refreshed);
+            }
+        }
+    }, [selectedView, dayLocations, circuitLocations, activePlaceId, selectedPlaceModal]);
 
     // Build consecutive route segments for the active Day
     const dayRouteSegments = useMemo(() => {
@@ -199,13 +242,14 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
         }));
     }, [mapRoute]);
 
-    // Build intercity segments for Complete Trip Route view
+    // Build intercity segments for Complete Trip Route view (coordinate-based approximate distances)
     const circuitSegments = useMemo(() => {
         if (circuitLocations.length < 2) return [];
         const segs = [];
         for (let i = 0; i < circuitLocations.length - 1; i++) {
             const from = circuitLocations[i];
             const to = circuitLocations[i + 1];
+            const approxKm = approxCoordKm(from.coordinates, to.coordinates);
             segs.push({
                 segmentId: `circuit_${from.id}_${to.id}`,
                 fromPoint: from.place,
@@ -214,8 +258,8 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                 toPoint: to.place,
                 toCategory: 'city',
                 toNum: to.stepNum,
-                distance: '65–120 km',
-                travelTime: '1.5–2.5 hrs',
+                distance: approxKm > 0 ? `~${approxKm.toFixed(1)} km (Approximate distance)` : 'Approximate intercity link',
+                travelTime: approxKm > 0 ? `~${Math.max(30, Math.round((approxKm / 45) * 60))} mins est.` : '1.5–2.5 hrs est.',
                 transportMode: transportLabel,
                 toPlaceObj: to
             });
@@ -317,12 +361,12 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                             </div>` : ''}
                             ${loc.distance ? `
                             <div class="popup-meta-cell">
-                                <span class="popup-meta-label">Distance</span>
+                                <span class="popup-meta-label">Approx. Distance</span>
                                 <span class="popup-meta-val">${loc.distance}</span>
                             </div>` : ''}
                             ${loc.travelTime ? `
                             <div class="popup-meta-cell">
-                                <span class="popup-meta-label">Transit Time</span>
+                                <span class="popup-meta-label">Est. Transit</span>
                                 <span class="popup-meta-val">${loc.travelTime}</span>
                             </div>` : ''}
                             ${loc.cost ? `
@@ -333,12 +377,12 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                         </div>
                         <div class="popup-actions-row">
                             <button class="popup-action-btn" id="btn-popup-${loc.id}">
-                                🔍 4 Photos & Details
+                                🔍 Photos & Details
                             </button>
                             <a href="${loc.googleImagesUrl || `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(loc.place + ' Uttar Pradesh')}`}" target="_blank" rel="noopener noreferrer" class="popup-google-img-link" title="Open Google Images for ${loc.place}">
                                 📷 Google Images ↗
                             </a>
-                            <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.place + ', Uttar Pradesh')}" target="_blank" rel="noopener noreferrer" class="popup-gmaps-link" title="Open ${loc.place} in Google Maps">
+                            <a href="${loc.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.place + ', Uttar Pradesh')}`}" target="_blank" rel="noopener noreferrer" class="popup-gmaps-link" title="Open ${loc.place} in Google Maps">
                                 🗺️ Maps ↗
                             </a>
                         </div>
@@ -453,11 +497,14 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                             <span>{transportLabel}</span>
                         </div>
                         <a
-                            href={getGoogleMapsDrivingRouteUrl(selectedView === 'circuit' ? circuitLocations : dayLocations)}
+                            href={getGoogleMapsDrivingRouteUrl(
+                                selectedView === 'circuit' ? circuitLocations : dayLocations,
+                                (selectedView === 'circuit' || activeDayIndex === 0) ? (summary?.pickupCoordinates || mapRoute?.pickupCoordinates) : null
+                            )}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="map-google-route-btn"
-                            title="Open turn-by-turn driving route with all stops in Google Maps"
+                            title="Open driving route starting from your chosen pickup in Google Maps"
                         >
                             <FaGoogle />
                             <span>Open Route in Google Maps</span>
@@ -536,22 +583,25 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                         <strong>{selectedView === 'circuit' ? circuitLocations.length : dayLocations.length} Locations</strong>
                     </div>
                     <div className="badge-stat">
-                        <span>Transit Distance:</span>
-                        <strong>{selectedView === 'circuit' ? `${mapRoute?.totalCircuitDistanceKm || 280} km` : currentDay?.daySummary?.totalDistance || '25–35 km'}</strong>
+                        <span>Approximate Distance:</span>
+                        <strong>{selectedView === 'circuit' ? `~${mapRoute?.totalCircuitDistanceKm || 0} km (Approximate)` : currentDay?.daySummary?.totalDistance || '~25 km (Approximate distance)'}</strong>
                     </div>
                     <div className="badge-stat">
                         <span>Transport Mode:</span>
                         <strong>{transportMode.toUpperCase()}</strong>
                     </div>
                     <a
-                        href={getGoogleMapsDrivingRouteUrl(selectedView === 'circuit' ? circuitLocations : dayLocations)}
+                        href={getGoogleMapsDrivingRouteUrl(
+                            selectedView === 'circuit' ? circuitLocations : dayLocations,
+                            (selectedView === 'circuit' || activeDayIndex === 0) ? (summary?.pickupCoordinates || mapRoute?.pickupCoordinates) : null
+                        )}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="floating-gmaps-direct-btn"
-                        title="Open driving navigation with all stops in Google Maps"
+                        title="Open driving navigation starting from chosen pickup in Google Maps"
                     >
                         <FaDirections />
-                        <span>Start Driving Navigation</span>
+                        <span>Start Navigation from {summary?.pickupLocation?.split(' ')[0] || 'Pickup'}</span>
                         <FaExternalLinkAlt style={{ fontSize: '0.68rem' }} />
                     </a>
                 </div>
@@ -712,6 +762,15 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
 
                             <p className="modal-desc-text">{selectedPlaceModal.description}</p>
 
+                            {selectedPlaceModal.recommendationReason && (
+                                <div className="modal-tip-box" style={{ background: '#F4F8F3', borderColor: '#C8DEC3', color: '#2E5229' }}>
+                                    <FaStar style={{ flexShrink: 0, marginTop: '2px' }} />
+                                    <div>
+                                        <strong>Why picked:</strong> {selectedPlaceModal.recommendationReason}
+                                    </div>
+                                </div>
+                            )}
+
                             {selectedPlaceModal.insiderTip && (
                                 <div className="modal-tip-box">
                                     <FaLightbulb style={{ flexShrink: 0, marginTop: '2px' }} />
@@ -727,20 +786,24 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
                                     <span className="st-val">{selectedPlaceModal.timeSlot || 'Flexible'}</span>
                                 </div>
                                 <div className="modal-stat-card">
-                                    <span className="st-label">Estimated Visit</span>
+                                    <span className="st-label">Duration</span>
                                     <span className="st-val">{selectedPlaceModal.estimatedDuration}</span>
                                 </div>
                                 <div className="modal-stat-card">
-                                    <span className="st-label">Distance from Prior Stop</span>
+                                    <span className="st-label">Approx. Distance</span>
                                     <span className="st-val">{selectedPlaceModal.distance}</span>
                                 </div>
                             </div>
 
                             {selectedPlaceModal.stay && (
                                 <div className="modal-tip-box" style={{ background: '#E3F2FD', borderColor: '#BBDEFB', color: '#0D47A1' }}>
-                                    <FaHotel />
+                                    <FaHotel style={{ flexShrink: 0, marginTop: '3px' }} />
                                     <div>
-                                        <strong>{selectedPlaceModal.stay.type}:</strong> {selectedPlaceModal.stay.name} ({selectedPlaceModal.stay.category})
+                                        <strong>{selectedPlaceModal.stay.type || 'Stay'}:</strong> {selectedPlaceModal.stay.name}
+                                        {selectedPlaceModal.stay.isDemoData ? ' (Demo Data)' : ''}
+                                        <br />
+                                        Est. ₹{(selectedPlaceModal.stay.pricePerNight || selectedPlaceModal.stay.estimatedPricePerNight || 0).toLocaleString('en-IN')}/room/night
+                                        {' • '}{selectedPlaceModal.stay.roomsNeeded || 1} room(s) • Est. ₹{(selectedPlaceModal.stay.totalStayCost || 0).toLocaleString('en-IN')}
                                         {selectedPlaceModal.stay.address ? ` • ${selectedPlaceModal.stay.address}` : ''}
                                     </div>
                                 </div>
@@ -748,9 +811,15 @@ const TripMap = ({ tripPlan, initialDayIndex = 0, focusedPlace = null, onResetFo
 
                             {selectedPlaceModal.meal && (
                                 <div className="modal-tip-box" style={{ background: '#FFF3E0', borderColor: '#FFE0B2', color: '#E65100' }}>
-                                    <FaUtensils />
+                                    <FaUtensils style={{ flexShrink: 0, marginTop: '3px' }} />
                                     <div>
-                                        <strong>{selectedPlaceModal.meal.type} Specialty:</strong> {selectedPlaceModal.meal.recommendation} at {selectedPlaceModal.meal.place}
+                                        <strong>Lunch Spot:</strong> {selectedPlaceModal.meal.name} ({(selectedPlaceModal.meal.foodTags || []).join(', ') || 'Food'})
+                                        {selectedPlaceModal.meal.isDemoData ? ' (Demo Data)' : ''}
+                                        <br />
+                                        Est. ₹{selectedPlaceModal.meal.costPerPerson || selectedPlaceModal.meal.estimatedCostPerPerson || 0}/person
+                                        {' • '}{selectedPlaceModal.meal.hoursStatus === 'unverified' ? 'Hours not verified' : (selectedPlaceModal.meal.hoursLabel || selectedPlaceModal.meal.openingHours || 'Hours not verified')}
+                                        {selectedPlaceModal.meal.plannedMealSlot ? ` • Slot: ${selectedPlaceModal.meal.plannedMealSlot}` : ''}
+                                        {selectedPlaceModal.meal.recommendation ? ` • ${selectedPlaceModal.meal.recommendation}` : ''}
                                     </div>
                                 </div>
                             )}

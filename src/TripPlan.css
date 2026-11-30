@@ -928,6 +928,7 @@
 /* Action Buttons */
 .act-actions-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
 }
 
@@ -1697,5 +1698,857 @@
     .lightbox-thumb-item {
         width: 60px;
         height: 44px;
+    }
+}
+
+/* ==================== Cost Breakdown & Food/Hotel Addon Controls ==================== */
+.hero-cost-breakdown-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cost-breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.cost-cat-pill {
+    background: #F6F9F5;
+    border: 1px solid rgba(89, 126, 82, 0.16);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cost-cat-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #6B7B6D;
+}
+
+.cost-cat-val {
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #2C352D;
+}
+
+.cost-totals-pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.cost-per-person-chip {
+    background: #E8F5E9;
+    color: #2E7D32;
+    font-size: 0.84rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(46, 125, 50, 0.2);
+}
+
+.act-structured-highlight {
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border: 1px solid;
+}
+
+.act-structured-highlight.meal-box {
+    background: #FFF8F2;
+    border-color: #FAD7B8;
+}
+
+.act-structured-highlight.stay-box {
+    background: #F4F8FD;
+    border-color: #C7DDF6;
+}
+
+.highlight-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.highlight-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 9999px;
+}
+
+.highlight-badge.meal {
+    background: #FBE9E7;
+    color: #D84315;
+}
+
+.highlight-badge.stay {
+    background: #E3F2FD;
+    color: #1565C0;
+}
+
+.demo-data-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #EFEBE9;
+    color: #5D4037;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #D7CCC8;
+}
+
+.highlight-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    font-size: 0.86rem;
+    color: #2C352D;
+}
+
+.stay-amenities-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.amenity-tag {
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: #FFFFFF;
+    color: #2C4A68;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    border: 1px solid #D6E4F3;
+}
+
+.act-btn.swap-btn {
+    background: #EEF4EC;
+    color: #3B6036;
+    border: 1px solid rgba(89, 126, 82, 0.25);
+}
+
+.act-btn.swap-btn:hover {
+    background: #597E52;
+    color: #FFFFFF;
+}
+
+.act-btn.remove-btn {
+    background: #FFF1F0;
+    color: #B42318;
+    border: 1px solid #FECDCA;
+}
+
+.act-btn.remove-btn:hover {
+    background: #D92D20;
+    color: #FFFFFF;
+}
+
+.day-addon-controls-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.addon-status-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    font-size: 0.88rem;
+}
+
+.addon-status-strip.neutral {
+    background: #F6F8F5;
+    border: 1px dashed #C7D4C5;
+    color: #415143;
+}
+
+.addon-status-strip.warning {
+    background: #FFF7EB;
+    border: 1px solid #F5CE93;
+    color: #7A4608;
+}
+
+.addon-status-text {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.addon-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    border: none;
+    background: #597E52;
+    color: #FFFFFF;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.addon-action-btn:hover {
+    background: #43623D;
+}
+
+/* ==================== Picker Modal (Lunch & Hotel Swap/Select) ==================== */
+.trip-picker-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 28, 22, 0.72);
+    backdrop-filter: blur(6px);
+    z-index: 9998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+
+.trip-picker-modal {
+    width: 100%;
+    max-width: 780px;
+    max-height: 88vh;
+    background: #FFFFFF;
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.picker-modal-header {
+    padding: 18px 22px;
+    background: #FDFCF8;
+    border-bottom: 1px solid #E5EAE3;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.picker-modal-header h3 {
+    margin: 0 0 4px 0;
+    font-family: 'Outfit', sans-serif;
+    font-size: 1.2rem;
+    color: #1F2821;
+}
+
+.picker-modal-sub {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #637365;
+}
+
+.picker-close-btn {
+    border: none;
+    background: #EDF1EC;
+    color: #465448;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.picker-filter-bar {
+    padding: 10px 22px;
+    background: #F6F9F5;
+    border-bottom: 1px solid #E5EAE3;
+}
+
+.picker-toggle-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #2C352D;
+    cursor: pointer;
+}
+
+.picker-options-list {
+    padding: 16px 22px 22px 22px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.picker-option-card {
+    border: 1.5px solid #E0E6DF;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    background: #FFFFFF;
+}
+
+.picker-option-card.selected {
+    border-color: #597E52;
+    background: #F3F8F2;
+}
+
+.picker-opt-main {
+    flex: 1;
+}
+
+.picker-opt-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.picker-opt-title-row h4 {
+    margin: 0;
+    font-size: 1rem;
+    color: #1F2821;
+}
+
+.closed-warn-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #FFEBEE;
+    color: #C62828;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.tier-match-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #E8F5E9;
+    color: #2E7D32;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.picker-opt-desc {
+    margin: 0 0 8px 0;
+    font-size: 0.84rem;
+    color: #5A6B5D;
+}
+
+.picker-opt-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 0.8rem;
+    color: #2C352D;
+}
+
+.picker-opt-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.picker-maps-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #1565C0;
+    text-decoration: none;
+}
+
+.picker-maps-link:hover {
+    text-decoration: underline;
+}
+
+.picker-select-btn {
+    border: none;
+    border-radius: 9999px;
+    padding: 8px 16px;
+    background: #597E52;
+    color: #FFFFFF;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.picker-select-btn.active {
+    background: #2C352D;
+}
+
+.picker-empty-msg {
+    text-align: center;
+    padding: 24px 12px;
+    color: #5A6B5D;
+}
+
+@media (max-width: 768px) {
+    .trip-plan-header-nav {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 16px;
+    }
+
+    .nav-actions {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .trip-plan-nav-btn {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+    }
+
+    .cost-breakdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .addon-status-strip {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .picker-option-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .picker-opt-actions {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .cost-totals-pair {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+}
+
+/* ==================== Recommendation Reasons, Alternatives & Extended Picker ==================== */
+.act-recommendation-reason {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: #F3F8F2;
+    border: 1px solid rgba(89, 126, 82, 0.22);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-size: 0.84rem;
+    color: #2C352D;
+    line-height: 1.45;
+}
+
+.act-recommendation-reason.meal {
+    background: #FFF9F3;
+    border-color: #FAD7B8;
+}
+
+.act-recommendation-reason.stay {
+    background: #F4F8FD;
+    border-color: #C7DDF6;
+}
+
+.reason-badge-tag {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #597E52;
+    color: #FFFFFF;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.act-recommendation-reason.meal .reason-badge-tag {
+    background: #D84315;
+}
+
+.act-recommendation-reason.stay .reason-badge-tag {
+    background: #1565C0;
+}
+
+.reason-text {
+    font-weight: 600;
+    color: #364538;
+    flex: 1;
+}
+
+.highlight-badges-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.top-pick-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: #E8F5E9;
+    color: #1B5E20;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    border: 1px solid rgba(46, 125, 50, 0.25);
+}
+
+.alt-pick-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #EDF4FB;
+    color: #1565C0;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    border: 1px solid #C7DDF6;
+}
+
+.unverified-hours-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #FFF8E1;
+    color: #8D5B00;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #FFE082;
+}
+
+.mismatch-warn-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #FFF3E0;
+    color: #BF360C;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #FFCC80;
+}
+
+.kitchen-type-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.kitchen-type-badge.pure-veg {
+    background: #E8F5E9;
+    color: #2E7D32;
+    border: 1px solid #A5D6A7;
+}
+
+.kitchen-type-badge.mixed {
+    background: #FFF3E0;
+    color: #E65100;
+    border: 1px solid #FFCC80;
+}
+
+.trip-info-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #F1F3F2;
+    color: #546456;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid #D8DFD9;
+}
+
+.cost-cat-val.not-included {
+    color: #7A8C7C;
+    font-weight: 700;
+    font-size: 0.96rem;
+}
+
+.card-alternatives-panel {
+    background: #F8FAF7;
+    border: 1px solid #DFE8DD;
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+}
+
+.card-alternatives-panel.meal {
+    background: #FFFBF7;
+    border-color: #F4DEC8;
+}
+
+.card-alternatives-panel.stay {
+    background: #F7FAFE;
+    border-color: #D2E3F7;
+}
+
+.card-alternatives-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #38493B;
+    margin-bottom: 8px;
+}
+
+.alt-view-all-link {
+    border: none;
+    background: none;
+    color: #597E52;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 2px 6px;
+    text-decoration: underline;
+}
+
+.card-alternatives-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.card-alt-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #FFFFFF;
+    border: 1px solid rgba(89, 126, 82, 0.14);
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+
+.card-alt-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+
+.card-alt-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.86rem;
+    color: #1F2821;
+}
+
+.alt-meta-chip {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #5D7060;
+    background: #F2F5F1;
+    padding: 1px 7px;
+    border-radius: 9999px;
+}
+
+.card-alt-reason {
+    font-size: 0.78rem;
+    color: #5C6D5F;
+    line-height: 1.35;
+}
+
+.alt-quick-swap-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid rgba(89, 126, 82, 0.3);
+    background: #EEF4EC;
+    color: #3B6036;
+    border-radius: 9999px;
+    padding: 5px 12px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.18s ease;
+}
+
+.alt-quick-swap-btn:hover {
+    background: #597E52;
+    color: #FFFFFF;
+}
+
+.picker-filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.picker-filter-summary {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #364538;
+}
+
+.broaden-search-btn,
+.strict-toggle-btn {
+    border: none;
+    border-radius: 9999px;
+    padding: 7px 14px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.broaden-search-btn {
+    background: #E65100;
+    color: #FFFFFF;
+}
+
+.broaden-search-btn:hover {
+    background: #BF360C;
+}
+
+.strict-toggle-btn {
+    background: #E8F5E9;
+    color: #2E7D32;
+    border: 1px solid #A5D6A7;
+}
+
+.strict-toggle-btn:hover {
+    background: #D7EED9;
+}
+
+.picker-section-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.picker-section-title {
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #597E52;
+    margin-top: 4px;
+}
+
+.picker-opt-reason {
+    margin: 0 0 6px 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #2E5229;
+    background: #F4F8F3;
+    padding: 4px 10px;
+    border-radius: 8px;
+    display: inline-block;
+}
+
+.picker-exclusion-reason {
+    margin: 0 0 6px 0;
+    font-size: 0.8rem;
+    color: #9A3412;
+    background: #FFF7ED;
+    border: 1px solid #FED7AA;
+    padding: 4px 10px;
+    border-radius: 8px;
+}
+
+.picker-no-match-box {
+    text-align: center;
+    padding: 24px 18px;
+    background: #FFF8F0;
+    border: 1px solid #FAD7B8;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.picker-no-match-box .no-match-icon {
+    font-size: 1.6rem;
+    color: #E65100;
+}
+
+.picker-no-match-box h4 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: #2C352D;
+}
+
+.picker-no-match-box p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: #5A6B5D;
+    max-width: 520px;
+}
+
+.picker-option-card.in-day-disabled,
+.picker-option-card.closed-disabled {
+    opacity: 0.78;
+    background: #FAFAFA;
+}
+
+.picker-select-btn:disabled {
+    background: #CBD5CC;
+    color: #536155;
+    cursor: not-allowed;
+}
+
+.addon-action-btn.broaden-btn {
+    background: #E65100;
+}
+
+.addon-action-btn.broaden-btn:hover {
+    background: #BF360C;
+}
+
+@media (max-width: 768px) {
+    .card-alt-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .alt-quick-swap-btn {
+        align-self: flex-end;
+    }
+
+    .trip-picker-overlay {
+        padding: 10px;
+    }
+
+    .trip-picker-modal {
+        max-height: 92vh;
+        border-radius: 18px;
+    }
+
+    .picker-modal-header,
+    .picker-filter-bar,
+    .picker-options-list {
+        padding-left: 14px;
+        padding-right: 14px;
     }
 }

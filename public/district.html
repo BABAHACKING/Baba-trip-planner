@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore District | India Tourist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/footer.css">
+    <link rel="stylesheet" href="css/district-guide.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .district-controls-bar {
+            max-width: 1120px;
+            margin: 0 auto 32px auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .district-tabs {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .district-tab-btn {
+            background: #2C352D;
+            color: #E0E7DF;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 11px 22px;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .district-tab-btn:hover {
+            border-color: rgba(232, 154, 93, 0.55);
+            color: #FDFCF8;
+            transform: translateY(-1px);
+        }
+
+        .district-tab-btn.active {
+            background: linear-gradient(135deg, #E89A5D, #D68242);
+            color: #1A1C1A;
+            border-color: #E89A5D;
+            box-shadow: 0 4px 18px rgba(232, 154, 93, 0.35);
+        }
+
+        .tab-count-badge {
+            background: rgba(0, 0, 0, 0.22);
+            color: inherit;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .category-chips-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .category-chips-row.is-hidden {
+            display: none;
+        }
+
+        .category-chip-btn {
+            background: #232A24;
+            color: #C7D3C9;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 18px;
+            border-radius: 50px;
+            font-size: 0.86rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .category-chip-btn:hover {
+            border-color: rgba(89, 126, 82, 0.75);
+            color: #FDFCF8;
+            transform: translateY(-1px);
+        }
+
+        .category-chip-btn.active {
+            background: linear-gradient(135deg, #597E52, #466540);
+            color: #FDFCF8;
+            border-color: #6B9463;
+            box-shadow: 0 4px 14px rgba(89, 126, 82, 0.38);
+        }
+
+        .district-search-form {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #232A24;
+            padding: 10px 14px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.28);
+        }
+
+        .district-search-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #FDFCF8;
+            font-size: 0.96rem;
+            font-family: 'Poppins', sans-serif;
+            padding: 6px 10px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .district-search-input::placeholder {
+            color: #8EA091;
+        }
+
+        .district-search-btn {
+            background: linear-gradient(135deg, #597E52, #466540);
+            color: #FDFCF8;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .district-search-btn:hover {
+            background: linear-gradient(135deg, #689460, #51754A);
+            transform: translateY(-1px);
+        }
+
+        .district-clear-btn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #C7D3C9;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 9px 15px;
+            border-radius: 50px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            display: none;
+        }
+
+        .district-clear-btn.visible {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .district-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            color: #A0AFA5;
+            font-size: 0.88rem;
+            padding: 0 6px;
+        }
+
+        .district-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(89, 126, 82, 0.2);
+            color: #B4E0AD;
+            border: 1px solid rgba(89, 126, 82, 0.45);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .district-status-pill.live-source {
+            background: rgba(232, 154, 93, 0.18);
+            color: #F4BA8B;
+            border-color: rgba(232, 154, 93, 0.45);
+        }
+
+        /* Visible place metadata styling matching varanasi.html dark palette */
+        .district-page .place-card {
+            display: flex;
+            flex-direction: column;
+            cursor: default;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .district-page .place-card-image {
+            height: 270px;
+        }
+
+        .district-card-body {
+            padding: 16px 18px 8px 18px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .district-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .district-card-name {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #FDFCF8;
+            line-height: 1.3;
+        }
+
+        .district-card-area {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #E89A5D;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .district-card-address {
+            font-size: 0.85rem;
+            color: #B4C2B7;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        .district-card-info {
+            font-size: 0.9rem;
+            color: #E0E7DF;
+            line-height: 1.55;
+            margin: 2px 0 4px 0;
+        }
+
+        .district-card-rating-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: rgba(255, 209, 102, 0.14);
+            border: 1px solid rgba(255, 209, 102, 0.32);
+            color: #FFD166;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .district-state-box {
+            grid-column: 1 / -1;
+            background: #232A24;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 42px 24px;
+            text-align: center;
+            color: #C7D3C9;
+        }
+
+        .district-state-box h3 {
+            color: #FDFCF8;
+            margin: 0 0 10px 0;
+            font-size: 1.3rem;
+        }
+
+        .district-state-box p {
+            color: #A0AFA5;
+            margin: 0 auto 18px auto;
+            max-width: 560px;
+            line-height: 1.65;
+        }
+
+        .district-spinner {
+            width: 44px;
+            height: 44px;
+            margin: 0 auto 16px auto;
+            border: 4px solid rgba(232, 154, 93, 0.22);
+            border-top-color: #E89A5D;
+            border-radius: 50%;
+            animation: districtSpin 0.85s linear infinite;
+        }
+
+        @keyframes districtSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .discover-live-btn {
+            background: linear-gradient(135deg, #E89A5D, #D68242);
+            color: #1A1C1A;
+            border: none;
+            padding: 11px 24px;
+            border-radius: 50px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .discover-live-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(232, 154, 93, 0.45);
+        }
+
+        @media (max-width: 640px) {
+            .district-search-form {
+                flex-wrap: wrap;
+                border-radius: 18px;
+                padding: 12px;
+            }
+
+            .district-search-input {
+                width: 100%;
+                flex: 1 1 100%;
+            }
+
+            .district-search-btn,
+            .district-clear-btn {
+                flex: 1;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body class="district-page">
+
+    <header>
+        <div class="logo">India Tourist</div>
+        <nav>
+            <ul class="nav-links">
+                <li><a href="home.html">Home</a></li>
+                <li><a href="/wizard">Plan Route</a></li>
+                <li><a href="/profile">My Profile</a></li>
+                <li><a href="gallery.html">Gallery</a></li>
+                <li><a href="packages.html">Packages</a></li>
+                <li><a href="contact.html">Contact</a></li>
+                <li><a href="/login">Login</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Single Clean Back Button -->
+    <div class="back-nav-container">
+        <button type="button" onclick="goBack()" class="back-btn" title="Return 1 step back">← Back</button>
+    </div>
+
+    <!-- Hero Banner -->
+    <section class="district-hero-banner">
+        <img id="district-hero-image" src="./varansi/shri%20kasi%20vishwanath/Shri%20Kashi%20Vishwanath%20Temple7.jpg" alt="Uttar Pradesh District Heritage">
+        <div class="district-hero-overlay">
+            <div class="hero-tag" id="district-hero-tag">Uttar Pradesh • Dynamic District Explorer</div>
+            <h1 id="district-hero-title">Varanasi</h1>
+            <p id="district-hero-subtitle">Discover top tourist places, comfortable stays, and local dining across Varanasi</p>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <div class="district-about">
+        <h2 id="district-about-heading">About Varanasi</h2>
+        <p id="district-about-desc">
+            Explore curated landmarks, hotels, and restaurants in Varanasi, Uttar Pradesh. Browse saved district listings or use live search to discover any landmark, stay, or eatery in real time.
+        </p>
+    </div>
+
+    <!-- Quick Facts -->
+    <div class="quick-facts">
+        <div class="fact-card">
+            <div class="fact-icon">📍</div>
+            <div class="fact-label">District</div>
+            <div class="fact-value" id="fact-district-name">Varanasi</div>
+        </div>
+        <div class="fact-card">
+            <div class="fact-icon">🗺️</div>
+            <div class="fact-label">State</div>
+            <div class="fact-value">Uttar Pradesh</div>
+        </div>
+        <div class="fact-card">
+            <div class="fact-icon">🏛️</div>
+            <div class="fact-label">Showing Category</div>
+            <div class="fact-value" id="fact-active-category">Tourist Places</div>
+        </div>
+        <div class="fact-card">
+            <div class="fact-icon">📌</div>
+            <div class="fact-label">Results Loaded</div>
+            <div class="fact-value" id="fact-results-count">0</div>
+        </div>
+    </div>
+
+    <!-- Dynamic Places Section -->
+    <section class="places-section">
+        <div class="places-section-header">
+            <h2 id="places-section-heading">Explore Varanasi</h2>
+            <p id="places-section-subheading">Switch between Tourist Places, Hotels, and Restaurants or search live</p>
+        </div>
+
+        <div class="district-controls-bar">
+            <div class="district-tabs" role="tablist" aria-label="Place category tabs">
+                <button type="button" class="district-tab-btn active" role="tab" aria-selected="true" data-place-type="tourist_place">
+                    🏛️ Tourist Places <span class="tab-count-badge" id="count-tourist_place">0</span>
+                </button>
+                <button type="button" class="district-tab-btn" role="tab" aria-selected="false" data-place-type="hotel">
+                    🏨 Hotels <span class="tab-count-badge" id="count-hotel">0</span>
+                </button>
+                <button type="button" class="district-tab-btn" role="tab" aria-selected="false" data-place-type="restaurant">
+                    🍽️ Restaurants <span class="tab-count-badge" id="count-restaurant">0</span>
+                </button>
+            </div>
+
+            <div class="category-chips-row" id="tourist-category-chips" role="group" aria-label="Tourist place categories">
+                <button type="button" class="category-chip-btn active" data-category="all" aria-pressed="true">All</button>
+                <button type="button" class="category-chip-btn" data-category="sacred_places" aria-pressed="false">Sacred Places</button>
+                <button type="button" class="category-chip-btn" data-category="heritage_places" aria-pressed="false">Heritage Places</button>
+                <button type="button" class="category-chip-btn" data-category="waterfalls_mountains" aria-pressed="false">Waterfalls &amp; Mountains</button>
+                <button type="button" class="category-chip-btn" data-category="parks_malls" aria-pressed="false">Parks &amp; Malls</button>
+            </div>
+
+            <form class="district-search-form" id="district-search-form">
+                <input
+                    type="text"
+                    id="place-search-input"
+                    class="district-search-input"
+                    placeholder="Search places, hotels, or restaurants in Varanasi..."
+                    aria-label="Search places in district"
+                    autocomplete="off"
+                >
+                <button type="button" id="place-search-clear" class="district-clear-btn">Clear</button>
+                <button type="submit" id="place-search-submit" class="district-search-btn">Search</button>
+            </form>
+
+            <div class="district-status-bar">
+                <span id="status-message">Connecting to district catalog...</span>
+                <span id="source-badge" class="district-status-pill">Supabase Catalog</span>
+            </div>
+        </div>
+
+        <div class="place-cards-grid" id="district-cards-grid">
+            <div class="district-state-box">
+                <div class="district-spinner" aria-hidden="true"></div>
+                <h3 id="initial-loading-heading">Exploring district...</h3>
+                <p>Checking saved catalog and discovering highlights.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <div class="district-cta">
+        <a id="district-cta-link" href="home.html?openWizard=true&city=varanasi">🗺️ Plan Your Varanasi Trip with AI Route Planner</a>
+    </div>
+
+    <!-- Footer Section -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-column">
+                    <h3>Our Services</h3>
+                    <ul class="footer-links">
+                        <li><a href="packages.html">Tour Packages</a></li>
+                        <li><a href="home.html">Hotels Booking</a></li>
+                        <li><a href="home.html">Flight Tickets</a></li>
+                        <li><a href="home.html">Train Booking</a></li>
+                        <li><a href="home.html">Cab Booking</a></li>
+                        <li><a href="gallery.html">Photo Gallery</a></li>
+                        <li><a href="packages.html">Holiday Packages</a></li>
+                        <li><a href="home.html">Travel Guide</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>About India Tourist</h3>
+                    <ul class="footer-links">
+                        <li><a href="home.html">About Us</a></li>
+                        <li><a href="home.html">Our Team</a></li>
+                        <li><a href="home.html">Careers</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                        <li><a href="home.html">Testimonials</a></li>
+                        <li><a href="home.html">Privacy Policy</a></li>
+                        <li><a href="home.html">Terms &amp; Conditions</a></li>
+                        <li><a href="home.html">Sitemap</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>UP District Guides</h3>
+                    <ul class="footer-links">
+                        <li><a href="district.html?name=Varanasi">Varanasi Tour</a></li>
+                        <li><a href="district.html?name=Ayodhya">Ayodhya Darshan</a></li>
+                        <li><a href="district.html?name=Prayagraj">Prayagraj Guide</a></li>
+                        <li><a href="district.html?name=Mathura">Mathura Vrindavan</a></li>
+                        <li><a href="district.html?name=Lucknow">Lucknow Heritage</a></li>
+                        <li><a href="district.html?name=Mirzapur">Mirzapur Waterfalls</a></li>
+                        <li><a href="district.html?name=Sonbhadra">Sonbhadra Wonders</a></li>
+                        <li><a href="district.html?name=Agra">Agra Taj Mahal</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Popular Packages</h3>
+                    <ul class="footer-links">
+                        <li><a href="packages.html">Golden Triangle Tour</a></li>
+                        <li><a href="packages.html">Rajasthan Package</a></li>
+                        <li><a href="packages.html">Kerala Tour</a></li>
+                        <li><a href="packages.html">Himachal Package</a></li>
+                        <li><a href="packages.html">Goa Beach Holiday</a></li>
+                        <li><a href="district.html?name=Agra">Agra Taj Mahal Tour</a></li>
+                        <li><a href="district.html?name=Lucknow">Lucknow Heritage Walk</a></li>
+                        <li><a href="packages.html">North India Circuit</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Follow Us</h3>
+                    <ul class="footer-links">
+                        <li><a href="https://facebook.com" target="_blank" rel="noopener noreferrer">Facebook</a></li>
+                        <li><a href="https://twitter.com" target="_blank" rel="noopener noreferrer">Twitter</a></li>
+                        <li><a href="https://instagram.com" target="_blank" rel="noopener noreferrer">Instagram</a></li>
+                        <li><a href="https://youtube.com" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+                    </ul>
+                    <div class="social-links">
+                        <a href="https://facebook.com" class="social-icon" target="_blank" rel="noopener noreferrer" title="Facebook"><span>f</span></a>
+                        <a href="https://twitter.com" class="social-icon" target="_blank" rel="noopener noreferrer" title="Twitter"><span>𝕏</span></a>
+                        <a href="https://www.instagram.com/r_vi_s1?igsh=MWJ3bGpzdmw2YjZhZg==" class="social-icon" target="_blank" rel="noopener noreferrer" title="Instagram"><span>📷</span></a>
+                        <a href="https://youtube.com" class="social-icon" target="_blank" rel="noopener noreferrer" title="YouTube"><span>▶</span></a>
+                        <a href="https://www.linkedin.com/in/ravi-sonkar-4156822ba" class="social-icon" target="_blank" rel="noopener noreferrer" title="LinkedIn"><span>in</span></a>
+                    </div>
+                    <button type="button" class="live-chat-button">💬 Live Chat</button>
+                    <button type="button" class="callback-button">📞 Get a Callback</button>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div class="footer-bottom-content">
+                    <div class="copyright">
+                        © 2026 India Tourist. All Rights Reserved.
+                    </div>
+                    <ul class="footer-bottom-links">
+                        <li><a href="home.html">Privacy Policy</a></li>
+                        <li><a href="home.html">User Agreement</a></li>
+                        <li><a href="contact.html">Payment Security</a></li>
+                        <li><a href="home.html">Customer Support</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const SUPABASE_URL = 'https://iebxvulmtmlzwohlomiw.supabase.co';
+            const SUPABASE_KEY = 'sb_publishable_KlxC5OxeP9k0owpJZl6o-w_PFZCapw9';
+
+            const CATEGORY_META = {
+                tourist_place: { label: 'Tourist Places', badgeClass: 'badge-religious', tagLabel: 'Tourist Attraction' },
+                hotel: { label: 'Hotels', badgeClass: 'badge-historical', tagLabel: 'Hotel & Stay' },
+                restaurant: { label: 'Restaurants', badgeClass: 'badge-scenic', tagLabel: 'Restaurant & Dining' }
+            };
+
+            const FALLBACK_UNSPLASH_IMAGES = {
+                sacred_places: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80',
+                heritage_places: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80',
+                waterfalls_mountains: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=900&q=80',
+                parks_malls: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=900&q=80',
+                tourist_place: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80',
+                hotel: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
+                restaurant: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80'
+            };
+
+            const TOURIST_CATEGORY_LABELS = {
+                all: 'Tourist Places',
+                sacred_places: 'Sacred Places',
+                heritage_places: 'Heritage Places',
+                waterfalls_mountains: 'Waterfalls & Mountains',
+                parks_malls: 'Parks & Malls'
+            };
+
+            function getFallbackImageUrl(placeType, category) {
+                if (category && FALLBACK_UNSPLASH_IMAGES[category]) {
+                    return FALLBACK_UNSPLASH_IMAGES[category];
+                }
+                return FALLBACK_UNSPLASH_IMAGES[placeType] || FALLBACK_UNSPLASH_IMAGES.tourist_place;
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const rawDistrictParam = (params.get('name') || '').trim();
+            const currentDistrict = rawDistrictParam || 'Varanasi';
+            const districtSlug = currentDistrict.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'varanasi';
+
+            let supabaseClient = null;
+            let activePlaceType = 'tourist_place';
+            let activeTouristCategory = 'all';
+            let allDistrictRows = [];
+            let requestSeq = 0;
+            let debounceTimer = null;
+
+            window.goBack = function () {
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = 'home.html';
+                }
+            };
+
+            function initializeDistrictHeader() {
+                document.title = `Explore ${currentDistrict} - Tourist Places, Hotels & Restaurants | India Tourist`;
+                document.getElementById('district-hero-title').textContent = currentDistrict;
+                document.getElementById('district-hero-tag').textContent = `Uttar Pradesh • ${currentDistrict} District Guide`;
+                document.getElementById('district-hero-subtitle').textContent =
+                    `Explore top tourist places, hotels, and local restaurants across ${currentDistrict}`;
+                document.getElementById('district-about-heading').textContent = `About ${currentDistrict}`;
+                document.getElementById('district-about-desc').textContent =
+                    `Discover verified places across ${currentDistrict}, Uttar Pradesh. Browse saved highlights by category or search live to discover attractions, hotels, and restaurants with direct Google Maps links and trip planning.`;
+                document.getElementById('fact-district-name').textContent = currentDistrict;
+                document.getElementById('places-section-heading').textContent = `Explore ${currentDistrict}`;
+                document.getElementById('place-search-input').placeholder =
+                    `Search tourist places, hotels, or restaurants in ${currentDistrict}...`;
+                document.getElementById('district-cta-link').href =
+                    `home.html?openWizard=true&city=${encodeURIComponent(districtSlug)}&cityLabel=${encodeURIComponent(currentDistrict)}`;
+            }
+
+            function getGoogleMapUrl(place) {
+                const lat = Number(place.latitude);
+                const lon = Number(place.longitude);
+                if (place.latitude !== null && place.longitude !== null && place.latitude !== '' && place.longitude !== '' && Number.isFinite(lat) && Number.isFinite(lon)) {
+                    return `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}`;
+                }
+                const fallbackQuery = [place.name, place.address || currentDistrict, 'Uttar Pradesh'].filter(Boolean).join(', ');
+                return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallbackQuery)}`;
+            }
+
+            function getStartTripUrl(place) {
+                const placeId = String(place.id || place.name || 'place')
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, '-')
+                    .replace(/^-|-$/g, '');
+                return (
+                    `home.html?openWizard=true` +
+                    `&city=${encodeURIComponent(districtSlug)}` +
+                    `&placeId=${encodeURIComponent(placeId)}` +
+                    `&placeName=${encodeURIComponent(place.name || currentDistrict)}` +
+                    `&cityLabel=${encodeURIComponent(currentDistrict)}`
+                );
+            }
+
+            function formatRatingLabel(rating, ratingCount) {
+                const numericRating = rating !== null && rating !== undefined && rating !== '' ? Number(rating) : NaN;
+                if (!Number.isFinite(numericRating) || numericRating <= 0) {
+                    return '⭐ New Listing';
+                }
+                const formattedScore = numericRating.toFixed(1);
+                const countInt = ratingCount !== null && ratingCount !== undefined && ratingCount !== '' ? parseInt(ratingCount, 10) : NaN;
+                if (Number.isFinite(countInt) && countInt > 0) {
+                    return `⭐ ${formattedScore} (${countInt.toLocaleString()})`;
+                }
+                return `⭐ ${formattedScore}`;
+            }
+
+            function updateTabCounts(rows) {
+                const counts = { tourist_place: 0, hotel: 0, restaurant: 0 };
+                (rows || []).forEach((row) => {
+                    const typeKey = row && row.place_type ? row.place_type : 'tourist_place';
+                    if (Object.prototype.hasOwnProperty.call(counts, typeKey)) {
+                        counts[typeKey] += 1;
+                    }
+                });
+                Object.keys(counts).forEach((key) => {
+                    const el = document.getElementById(`count-${key}`);
+                    if (el) el.textContent = String(counts[key]);
+                });
+            }
+
+            function updateHeroBannerFromPlaces(rows) {
+                const firstWithImage = (rows || []).find(
+                    (row) => row && typeof row.image_url === 'string' && row.image_url.trim().length > 0
+                );
+                if (firstWithImage) {
+                    const heroImg = document.getElementById('district-hero-image');
+                    const heroFallback = getFallbackImageUrl('tourist_place');
+                    heroImg.setAttribute('onerror', `this.onerror=null;this.src='${heroFallback}';`);
+                    heroImg.src = firstWithImage.image_url;
+                    heroImg.alt = `${currentDistrict} - ${firstWithImage.name || 'District Highlights'}`;
+                }
+            }
+
+            function setStatus(message, sourceText, isLive) {
+                document.getElementById('status-message').textContent = message;
+                const badge = document.getElementById('source-badge');
+                badge.textContent = sourceText;
+                badge.classList.toggle('live-source', Boolean(isLive));
+            }
+
+            function renderLoading(message, subtitle) {
+                const grid = document.getElementById('district-cards-grid');
+                grid.innerHTML = '';
+                const box = document.createElement('div');
+                box.className = 'district-state-box';
+                const spinner = document.createElement('div');
+                spinner.className = 'district-spinner';
+                spinner.setAttribute('aria-hidden', 'true');
+                box.appendChild(spinner);
+                const heading = document.createElement('h3');
+                heading.textContent = message;
+                const p = document.createElement('p');
+                p.textContent =
+                    subtitle ||
+                    `Please wait while we load ${CATEGORY_META[activePlaceType].label.toLowerCase()} in ${currentDistrict}.`;
+                box.appendChild(heading);
+                box.appendChild(p);
+                grid.appendChild(box);
+            }
+
+            function renderEmptyState(searchQuery) {
+                const grid = document.getElementById('district-cards-grid');
+                grid.innerHTML = '';
+                const box = document.createElement('div');
+                box.className = 'district-state-box';
+
+                const activeLabel =
+                    activePlaceType === 'tourist_place' && activeTouristCategory !== 'all'
+                        ? TOURIST_CATEGORY_LABELS[activeTouristCategory] || CATEGORY_META[activePlaceType].label
+                        : CATEGORY_META[activePlaceType].label;
+
+                const categoryLabel = activeLabel;
+                const heading = document.createElement('h3');
+                heading.textContent = searchQuery
+                    ? `No ${categoryLabel.toLowerCase()} found for "${searchQuery}"`
+                    : `No saved ${categoryLabel.toLowerCase()} yet for ${currentDistrict}`;
+
+                const p = document.createElement('p');
+                p.textContent = searchQuery
+                    ? `Try a broader keyword or search another category in ${currentDistrict}.`
+                    : `Use the search bar above to discover ${categoryLabel.toLowerCase()} in ${currentDistrict}, or fetch top listings now.`;
+
+                box.appendChild(heading);
+                box.appendChild(p);
+
+                if (!searchQuery) {
+                    const discoverBtn = document.createElement('button');
+                    discoverBtn.type = 'button';
+                    discoverBtn.className = 'discover-live-btn';
+                    discoverBtn.textContent = `Discover Top ${categoryLabel} in ${currentDistrict}`;
+                    discoverBtn.addEventListener('click', function () {
+                        const defaultQuery = `Top ${categoryLabel} in ${currentDistrict}`;
+                        const inputEl = document.getElementById('place-search-input');
+                        inputEl.value = defaultQuery;
+                        document.getElementById('place-search-clear').classList.add('visible');
+                        runSearch(defaultQuery);
+                    });
+                    box.appendChild(discoverBtn);
+                }
+
+                grid.appendChild(box);
+                document.getElementById('fact-results-count').textContent = '0';
+            }
+
+            function renderPlaces(places, searchQuery) {
+                const grid = document.getElementById('district-cards-grid');
+                grid.innerHTML = '';
+
+                const list = Array.isArray(places) ? places : [];
+                document.getElementById('fact-active-category').textContent = CATEGORY_META[activePlaceType].label;
+                document.getElementById('fact-results-count').textContent = String(list.length);
+
+                if (list.length === 0) {
+                    renderEmptyState(searchQuery);
+                    return;
+                }
+
+                const meta = CATEGORY_META[activePlaceType] || CATEGORY_META.tourist_place;
+
+                list.forEach((place) => {
+                    const card = document.createElement('article');
+                    card.className = 'place-card';
+
+                    // Image container
+                    const imageWrap = document.createElement('div');
+                    imageWrap.className = 'place-card-image';
+
+                    const fallbackImgUrl = getFallbackImageUrl(place.place_type || activePlaceType, place.category);
+                    const img = document.createElement('img');
+                    img.loading = 'lazy';
+                    img.alt = place.name || currentDistrict;
+                    img.setAttribute('onerror', `this.onerror=null;this.src='${fallbackImgUrl}';`);
+                    img.src =
+                        place.image_url && String(place.image_url).trim()
+                            ? String(place.image_url).trim()
+                            : fallbackImgUrl;
+                    imageWrap.appendChild(img);
+
+                    // Hover overlay matching varanasi.html aesthetics
+                    const overlay = document.createElement('div');
+                    overlay.className = 'place-card-overlay';
+
+                    const overlayTitle = document.createElement('div');
+                    overlayTitle.className = 'place-card-title';
+                    overlayTitle.textContent = place.name || 'Unnamed Place';
+                    overlay.appendChild(overlayTitle);
+
+                    const overlayLoc = document.createElement('div');
+                    overlayLoc.className = 'place-card-location';
+                    overlayLoc.textContent = [place.area || currentDistrict, currentDistrict, 'UP'].filter(Boolean).join(', ');
+                    overlay.appendChild(overlayLoc);
+
+                    const badgeWrap = document.createElement('div');
+                    const badge = document.createElement('span');
+                    badge.className = `place-card-badge ${meta.badgeClass}`;
+                    badge.textContent = meta.tagLabel;
+                    badgeWrap.appendChild(badge);
+                    overlay.appendChild(badgeWrap);
+
+                    const overlayDesc = document.createElement('p');
+                    overlayDesc.className = 'place-card-desc';
+                    overlayDesc.textContent = place.basic_info || place.address || `${meta.tagLabel} in ${currentDistrict}`;
+                    overlay.appendChild(overlayDesc);
+
+                    imageWrap.appendChild(overlay);
+                    card.appendChild(imageWrap);
+
+                    // Visible card metadata body
+                    const body = document.createElement('div');
+                    body.className = 'district-card-body';
+
+                    const headerRow = document.createElement('div');
+                    headerRow.className = 'district-card-header';
+
+                    const nameHeading = document.createElement('h3');
+                    nameHeading.className = 'district-card-name';
+                    nameHeading.textContent = place.name || 'Unnamed Place';
+                    headerRow.appendChild(nameHeading);
+
+                    const ratingBadge = document.createElement('span');
+                    ratingBadge.className = 'district-card-rating-inline';
+                    ratingBadge.textContent = formatRatingLabel(place.rating, place.rating_count);
+                    headerRow.appendChild(ratingBadge);
+                    body.appendChild(headerRow);
+
+                    const areaLine = document.createElement('div');
+                    areaLine.className = 'district-card-area';
+                    areaLine.textContent = `📍 ${place.area || currentDistrict}${place.pin_code ? ` • ${place.pin_code}` : ''}`;
+                    body.appendChild(areaLine);
+
+                    const addressEl = document.createElement('p');
+                    addressEl.className = 'district-card-address';
+                    addressEl.textContent = place.address || `${currentDistrict}, Uttar Pradesh`;
+                    body.appendChild(addressEl);
+
+                    const infoEl = document.createElement('p');
+                    infoEl.className = 'district-card-info';
+                    infoEl.textContent = place.basic_info || `${meta.tagLabel} in ${currentDistrict}, Uttar Pradesh.`;
+                    body.appendChild(infoEl);
+
+                    card.appendChild(body);
+
+                    // Card Actions Bar (Start My Trip + Google Map)
+                    const actionsBar = document.createElement('div');
+                    actionsBar.className = 'place-card-actions';
+
+                    const btnGroup = document.createElement('div');
+                    btnGroup.className = 'place-card-btn-group';
+
+                    const tripBtn = document.createElement('button');
+                    tripBtn.type = 'button';
+                    tripBtn.className = 'card-action-btn card-btn-trip';
+                    tripBtn.textContent = '🧭 Start My Trip';
+                    tripBtn.addEventListener('click', function () {
+                        window.location.href = getStartTripUrl(place);
+                    });
+                    btnGroup.appendChild(tripBtn);
+
+                    const mapLink = document.createElement('a');
+                    mapLink.className = 'card-action-btn card-btn-map';
+                    mapLink.href = getGoogleMapUrl(place);
+                    mapLink.target = '_blank';
+                    mapLink.rel = 'noopener noreferrer';
+                    mapLink.textContent = '📍 Google Map';
+                    btnGroup.appendChild(mapLink);
+
+                    actionsBar.appendChild(btnGroup);
+                    card.appendChild(actionsBar);
+                    grid.appendChild(card);
+                });
+            }
+
+            function updateCategoryChipsVisibility() {
+                const chipsRow = document.getElementById('tourist-category-chips');
+                if (!chipsRow) return;
+                chipsRow.classList.toggle('is-hidden', activePlaceType !== 'tourist_place');
+            }
+
+            function renderCurrentTabFromCache() {
+                updateCategoryChipsVisibility();
+                const filtered = allDistrictRows.filter((row) => {
+                    const rowType = row.place_type || 'tourist_place';
+                    if (rowType !== activePlaceType) return false;
+                    if (activePlaceType === 'tourist_place' && activeTouristCategory !== 'all') {
+                        return String(row.category || '').trim().toLowerCase() === activeTouristCategory;
+                    }
+                    return true;
+                });
+                const viewLabel =
+                    activePlaceType === 'tourist_place' && activeTouristCategory !== 'all'
+                        ? TOURIST_CATEGORY_LABELS[activeTouristCategory]
+                        : CATEGORY_META[activePlaceType].label;
+                renderPlaces(filtered, '');
+                setStatus(
+                    `Showing ${filtered.length} ${viewLabel.toLowerCase()} in ${currentDistrict}`,
+                    'Supabase Catalog',
+                    false
+                );
+            }
+
+            async function loadInitialDistrictPlaces() {
+                const mySeq = ++requestSeq;
+                renderLoading(
+                    `Exploring ${currentDistrict}...`,
+                    `Discovering top sacred sites, heritage spots, nature trails, parks, hotels & restaurants in ${currentDistrict}.`
+                );
+                setStatus(`Exploring ${currentDistrict}...`, 'Loading Catalog', true);
+
+                try {
+                    const response = await fetch(`/api/get-district?name=${encodeURIComponent(currentDistrict)}`);
+                    const payload = await response.json().catch(() => ({}));
+
+                    if (mySeq !== requestSeq) return;
+
+                    if (!response.ok) {
+                        console.error('District API fetch error:', payload);
+                        setStatus(
+                            payload.error || `Failed to load ${currentDistrict} (${response.status})`,
+                            'Load Error',
+                            true
+                        );
+                        allDistrictRows = [];
+                        updateTabCounts(allDistrictRows);
+                        renderEmptyState('');
+                        return;
+                    }
+
+                    allDistrictRows = Array.isArray(payload.places) ? payload.places : [];
+                    updateTabCounts(allDistrictRows);
+                    updateHeroBannerFromPlaces(allDistrictRows);
+                    renderCurrentTabFromCache();
+
+                    const sourceIsCache = payload.source === 'cache';
+                    const activeCount = allDistrictRows.filter((row) => {
+                        const rowType = row.place_type || 'tourist_place';
+                        if (rowType !== activePlaceType) return false;
+                        if (activePlaceType === 'tourist_place' && activeTouristCategory !== 'all') {
+                            return String(row.category || '').trim().toLowerCase() === activeTouristCategory;
+                        }
+                        return true;
+                    }).length;
+
+                    setStatus(
+                        `Showing ${activeCount} ${CATEGORY_META[activePlaceType].label.toLowerCase()} in ${currentDistrict}`,
+                        sourceIsCache ? 'Supabase Cache' : 'Auto-Filled via Google Maps → Supabase',
+                        !sourceIsCache
+                    );
+                } catch (err) {
+                    if (mySeq !== requestSeq) return;
+                    console.error('District API fetch exception:', err);
+                    setStatus(`Unable to explore ${currentDistrict} right now.`, 'Network Error', true);
+                    allDistrictRows = [];
+                    updateTabCounts(allDistrictRows);
+                    renderEmptyState('');
+                }
+            }
+
+            function mergeRowsIntoCache(newRows) {
+                if (!Array.isArray(newRows) || newRows.length === 0) return;
+                const map = new Map();
+                allDistrictRows.forEach((row) => {
+                    const key = `${(row.place_type || 'tourist_place').toLowerCase()}|${(row.name || '').toLowerCase()}`;
+                    map.set(key, row);
+                });
+                newRows.forEach((row) => {
+                    const key = `${(row.place_type || 'tourist_place').toLowerCase()}|${(row.name || '').toLowerCase()}`;
+                    map.set(key, row);
+                });
+                allDistrictRows = Array.from(map.values());
+                updateTabCounts(allDistrictRows);
+                updateHeroBannerFromPlaces(allDistrictRows);
+            }
+
+            async function runSearch(rawQuery) {
+                const trimmed = String(rawQuery || '').trim();
+                const clearBtn = document.getElementById('place-search-clear');
+                clearBtn.classList.toggle('visible', trimmed.length > 0);
+
+                if (!trimmed) {
+                    renderCurrentTabFromCache();
+                    return;
+                }
+
+                const mySeq = ++requestSeq;
+                renderLoading(`Searching ${CATEGORY_META[activePlaceType].label.toLowerCase()} for "${trimmed}"...`);
+                setStatus(`Searching Supabase for "${trimmed}" in ${currentDistrict}...`, 'Supabase Search', false);
+
+                try {
+                    let supabaseMatches = [];
+                    if (supabaseClient) {
+                        const safeTerm = trimmed.replace(/[,()%]/g, ' ').replace(/\s+/g, ' ').trim();
+                        if (safeTerm) {
+                            let searchQueryBuilder = supabaseClient
+                                .from('up_places')
+                                .select('*')
+                                .ilike('district', currentDistrict)
+                                .eq('place_type', activePlaceType);
+
+                            if (activePlaceType === 'tourist_place' && activeTouristCategory !== 'all') {
+                                searchQueryBuilder = searchQueryBuilder.eq('category', activeTouristCategory);
+                            }
+
+                            const { data, error } = await searchQueryBuilder
+                                .or(
+                                    `name.ilike.%${safeTerm}%,area.ilike.%${safeTerm}%,address.ilike.%${safeTerm}%,basic_info.ilike.%${safeTerm}%`
+                                )
+                                .order('rating', { ascending: false, nullsFirst: false });
+
+                            if (!error && Array.isArray(data)) {
+                                supabaseMatches = data;
+                            }
+                        }
+                    }
+
+                    if (mySeq !== requestSeq) return;
+
+                    if (supabaseMatches.length > 0) {
+                        setStatus(
+                            `Found ${supabaseMatches.length} saved match${supabaseMatches.length === 1 ? '' : 'es'} for "${trimmed}"`,
+                            'Supabase Catalog',
+                            false
+                        );
+                        renderPlaces(supabaseMatches, trimmed);
+                        return;
+                    }
+
+                    // Fallback to Vercel serverless function /api/search-place when Supabase returns 0 matches
+                    setStatus(
+                        `No saved match in Supabase — searching live places for "${trimmed}"...`,
+                        'Live Search (/api/search-place)',
+                        true
+                    );
+
+                    const apiUrl =
+                        `/api/search-place?query=${encodeURIComponent(trimmed)}` +
+                        `&district=${encodeURIComponent(currentDistrict)}` +
+                        `&place_type=${encodeURIComponent(activePlaceType)}`;
+
+                    const apiRes = await fetch(apiUrl);
+                    const apiJson = await apiRes.json().catch(() => ({}));
+
+                    if (mySeq !== requestSeq) return;
+
+                    if (!apiRes.ok) {
+                        setStatus(
+                            apiJson.error || `Live search returned status ${apiRes.status}`,
+                            'Search Notice',
+                            true
+                        );
+                        renderPlaces([], trimmed);
+                        return;
+                    }
+
+                    const livePlaces = Array.isArray(apiJson.places) ? apiJson.places : [];
+                    mergeRowsIntoCache(livePlaces);
+
+                    setStatus(
+                        livePlaces.length > 0
+                            ? `Loaded ${livePlaces.length} live result${livePlaces.length === 1 ? '' : 's'} & synced to Supabase`
+                            : `No live places matched "${trimmed}" in ${currentDistrict}`,
+                        'Live Serper → Supabase',
+                        true
+                    );
+                    renderPlaces(livePlaces, trimmed);
+                } catch (err) {
+                    if (mySeq !== requestSeq) return;
+                    console.error('Search error:', err);
+                    setStatus('Live search failed. Please try again.', 'Search Error', true);
+                    renderPlaces([], trimmed);
+                }
+            }
+
+            function attachEvents() {
+                const tabButtons = document.querySelectorAll('.district-tab-btn');
+                tabButtons.forEach((btn) => {
+                    btn.addEventListener('click', function () {
+                        const chosenType = btn.getAttribute('data-place-type') || 'tourist_place';
+                        if (chosenType === activePlaceType) return;
+
+                        activePlaceType = chosenType;
+                        updateCategoryChipsVisibility();
+                        tabButtons.forEach((other) => {
+                            const isActive = other === btn;
+                            other.classList.toggle('active', isActive);
+                            other.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                        });
+
+                        const currentQuery = document.getElementById('place-search-input').value.trim();
+                        if (currentQuery) {
+                            runSearch(currentQuery);
+                        } else {
+                            renderCurrentTabFromCache();
+                        }
+                    });
+                });
+
+                const chipButtons = document.querySelectorAll('#tourist-category-chips .category-chip-btn');
+                chipButtons.forEach((chip) => {
+                    chip.addEventListener('click', function () {
+                        const chosenCategory = chip.getAttribute('data-category') || 'all';
+                        if (chosenCategory === activeTouristCategory) return;
+
+                        activeTouristCategory = chosenCategory;
+                        chipButtons.forEach((other) => {
+                            const isActive = other === chip;
+                            other.classList.toggle('active', isActive);
+                            other.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                        });
+
+                        const currentQuery = document.getElementById('place-search-input').value.trim();
+                        if (currentQuery) {
+                            runSearch(currentQuery);
+                        } else {
+                            renderCurrentTabFromCache();
+                        }
+                    });
+                });
+
+                const searchForm = document.getElementById('district-search-form');
+                const searchInput = document.getElementById('place-search-input');
+                const clearBtn = document.getElementById('place-search-clear');
+
+                searchForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    clearTimeout(debounceTimer);
+                    runSearch(searchInput.value);
+                });
+
+                searchInput.addEventListener('input', function () {
+                    const val = searchInput.value.trim();
+                    clearBtn.classList.toggle('visible', val.length > 0);
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(function () {
+                        runSearch(val);
+                    }, 450);
+                });
+
+                clearBtn.addEventListener('click', function () {
+                    clearTimeout(debounceTimer);
+                    searchInput.value = '';
+                    clearBtn.classList.remove('visible');
+                    renderCurrentTabFromCache();
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                initializeDistrictHeader();
+                attachEvents();
+                if (window.supabase && typeof window.supabase.createClient === 'function') {
+                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                }
+                loadInitialDistrictPlaces();
+            });
+        })();
+    </script>
+
+</body>
+
+</html>

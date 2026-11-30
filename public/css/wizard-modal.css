@@ -162,6 +162,19 @@
   display: block;
 }
 
+.wizard-step-tag {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #3D5F37;
+  background: #E8EFE8;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  margin-bottom: 8px;
+}
+
 @keyframes step-fade-in {
   from {
     opacity: 0;
@@ -380,4 +393,184 @@
   .wizard-option-card {
     padding: 12px 14px;
   }
+
+  .wizard-traveler-counter-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+.wizard-edit-jump-bar {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wizard-edit-jump-bar.hidden {
+  display: none;
+}
+
+.wizard-edit-banner-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #3D5F37;
+  background: #E4EFE2;
+  padding: 3px 10px;
+  border-radius: 9999px;
+}
+
+.wizard-jump-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.wizard-jump-pill {
+  border: 1px solid #D4DDD2;
+  background: #FFFFFF;
+  color: #415243;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.wizard-jump-pill:hover,
+.wizard-jump-pill.active {
+  background: #597E52;
+  color: #FFFFFF;
+  border-color: #597E52;
+}
+
+.wizard-traveler-counter-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #F4F7F3;
+  border: 1.5px solid #D9E4D7;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.traveler-counter-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.traveler-counter-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1F2821;
+}
+
+.traveler-counter-hint {
+  font-size: 12px;
+  color: #597E52;
+  font-weight: 600;
+}
+
+.traveler-stepper-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid #C8D7C6;
+  background: #FFFFFF;
+  color: #243027;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.stepper-btn:hover {
+  background: #597E52;
+  color: #FFFFFF;
+  border-color: #597E52;
+}
+
+.traveler-count-input {
+  width: 56px;
+  text-align: center;
+  padding: 6px 4px;
+  border: 1.5px solid #C8D7C6;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1F2821;
+  background: #FFFFFF;
+}
+
+.wizard-option-card.is-hidden-option {
+  display: none;
+}
+
+.optional-tag {
+  font-size: 13px;
+  font-weight: 600;
+  color: #597E52;
+}
+
+.rate-scope-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #597E52;
+}
+
+.wizard-step-actions-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.wizard-step-actions-row.hidden {
+  display: none;
+}
+
+.wizard-primary-next-btn,
+.wizard-secondary-skip-btn {
+  border: none;
+  border-radius: 9999px;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.wizard-primary-next-btn {
+  background: #597E52;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(89, 126, 82, 0.25);
+}
+
+.wizard-primary-next-btn:hover {
+  background: #466840;
+}
+
+.wizard-secondary-skip-btn {
+  background: #EEF3ED;
+  color: #3D5F37;
+  border: 1px solid #C8D7C6;
+}
+
+.wizard-secondary-skip-btn:hover {
+  background: #DCE8DA;
 }

@@ -20,20 +20,57 @@ import {
     FaExpandAlt,
     FaCompass,
     FaGoogle,
-    FaDirections
+    FaDirections,
+    FaUtensils,
+    FaHotel,
+    FaExchangeAlt,
+    FaTrashAlt,
+    FaPlus,
+    FaExclamationTriangle,
+    FaTimes
 } from 'react-icons/fa';
 import {
     getStoredTripPlan,
     getStoredUserProfile,
     generateTripPlan,
-    buildAndSaveUserProfile
+    buildAndSaveUserProfile,
+    migrateOrHydrateTripPlan,
+    swapDayAttractionInTripPlan,
+    updateDayMealInTripPlan,
+    updateDayStayInTripPlan
 } from './services/scoringService';
 import TripMap from './TripMap';
 import './TripPlan.css';
 
+const getRestaurantDisplayMeta = (rest) => {
+    const tags = rest?.foodTags || [];
+    const isHoursUnverified = rest?.hoursStatus === 'unverified' || !rest?.openingHours;
+    const isClosed = rest?.hoursStatus === 'closed' || rest?.isOpenAtLunch === false;
+    const hoursDisplay = isHoursUnverified
+        ? 'Hours not verified'
+        : (rest?.hoursLabel || rest?.openingHours);
+    const isPureVegKitchen = rest?.isPureVegKitchen === true
+        || rest?.kitchenType === 'Pure Veg Kitchen'
+        || (tags.some((t) => t.toLowerCase() === 'pure veg')
+            && !tags.some((t) => t.toLowerCase() === 'non-veg' || t.toLowerCase().includes('veg options')));
+
+    return {
+        isHoursUnverified,
+        isClosed,
+        hoursDisplay,
+        isPureVegKitchen,
+        shortKitchenLabel: isPureVegKitchen ? 'Pure Veg Kitchen' : 'Veg Options Available · Mixed Kitchen',
+        fullKitchenLabel: isPureVegKitchen
+            ? 'Pure Veg Kitchen'
+            : 'Veg Options Available · Mixed Kitchen — Non-Veg also served'
+    };
+};
+
 const TripPlan = ({ tripPlanData = null }) => {
     const navigate = useNavigate();
-    const [tripPlan, setTripPlan] = useState(tripPlanData);
+    const [tripPlan, setTripPlan] = useState(() => (
+        tripPlanData ? migrateOrHydrateTripPlan(tripPlanData) : null
+    ));
     const [activeTab, setActiveTab] = useState('itinerary'); // 'itinerary' | 'map' | 'ai_guide'
     const [activeDayIndex, setActiveDayIndex] = useState(0);
     const [showAllDays, setShowAllDays] = useState(false);
@@ -50,10 +87,21 @@ const TripPlan = ({ tripPlanData = null }) => {
     const [isLoadingPlan, setIsLoadingPlan] = useState(true);
     const [selectedPhotoIndex, setSelectedPhotoIndex] = useState({});
     const [lightboxData, setLightboxData] = useState(null);
+    const [pickerModal, setPickerModal] = useState(null); // { type: 'attraction' | 'meal' | 'stay', dayNumber, activityId?, broadenSearch? }
 
-    // Keyboard navigation for Lightbox
+    useEffect(() => {
+        if (tripPlanData) {
+            setTripPlan(migrateOrHydrateTripPlan(tripPlanData));
+        }
+    }, [tripPlanData]);
+
+    // Keyboard navigation for Lightbox and Picker Modal
     useEffect(() => {
         const handleKeyDown = (e) => {
+            if (pickerModal && e.key === 'Escape') {
+                setPickerModal(null);
+                return;
+            }
             if (!lightboxData || !lightboxData.isOpen) return;
             if (e.key === 'Escape') {
                 setLightboxData(null);
@@ -71,13 +119,13 @@ const TripPlan = ({ tripPlanData = null }) => {
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [lightboxData]);
+    }, [lightboxData, pickerModal]);
 
     useEffect(() => {
         if (!tripPlan) {
             const storedPlan = getStoredTripPlan();
             if (storedPlan) {
-                setTripPlan(storedPlan);
+                setTripPlan(migrateOrHydrateTripPlan(storedPlan));
             } else {
                 const storedProfile = getStoredUserProfile();
                 if (storedProfile && storedProfile.formData) {
@@ -89,17 +137,20 @@ const TripPlan = ({ tripPlanData = null }) => {
                             console.error('Error rebuilding profile:', e);
                         }
                     }
-                    const generated = activeProf.tripPlan || generateTripPlan(storedProfile.formData);
+                    const generated = activeProf.tripPlan
+                        ? migrateOrHydrateTripPlan(activeProf.tripPlan)
+                        : generateTripPlan(storedProfile.formData);
                     setTripPlan(generated);
                 } else {
-                    // Safe default fallback for Eastern UP 7-day circuit
+                    // Safe default fallback for Eastern UP 2-day circuit
                     const defaultPlan = generateTripPlan({
                         people: 2,
                         groupType: 'couple',
                         landscapes: ['waterfalls', 'spiritual'],
+                        foodPreference: 'Any',
                         budget: 'budget',
                         transport: 'cab',
-                        days: 7,
+                        days: 3,
                         pickupLocation: 'Varanasi'
                     });
                     setTripPlan(defaultPlan);
@@ -136,6 +187,36 @@ const TripPlan = ({ tripPlanData = null }) => {
             next[act.id] = !allExpanded;
         });
         setExpandedActivities(next);
+    };
+
+    const handleSwapAttraction = (dayNumber, currentActivityId, replacementObj) => {
+        if (!tripPlan || !replacementObj) return;
+        const candidate = replacementObj.candidate || replacementObj;
+        const updated = swapDayAttractionInTripPlan(tripPlan, dayNumber, currentActivityId, candidate);
+        setTripPlan(updated);
+        setPickerModal(null);
+    };
+
+    const handleSelectMeal = (dayNumber, restaurantObj) => {
+        const updated = updateDayMealInTripPlan(tripPlan, dayNumber, restaurantObj);
+        setTripPlan(updated);
+        setPickerModal(null);
+    };
+
+    const handleRemoveMeal = (dayNumber) => {
+        const updated = updateDayMealInTripPlan(tripPlan, dayNumber, null);
+        setTripPlan(updated);
+    };
+
+    const handleSelectStay = (dayNumber, hotelObj) => {
+        const updated = updateDayStayInTripPlan(tripPlan, dayNumber, hotelObj);
+        setTripPlan(updated);
+        setPickerModal(null);
+    };
+
+    const handleRemoveStay = (dayNumber) => {
+        const updated = updateDayStayInTripPlan(tripPlan, dayNumber, null);
+        setTripPlan(updated);
     };
 
     const handleViewOnMap = (placeName = null, dayNumber = 1) => {
@@ -235,7 +316,7 @@ const TripPlan = ({ tripPlanData = null }) => {
                     >
                         ← Return 1 Step
                     </button>
-                    <Link to="/wizard" className="trip-plan-nav-btn secondary">
+                    <Link to="/wizard?edit=true" className="trip-plan-nav-btn secondary">
                         <FaRedo /> Edit Questionnaire
                     </Link>
                     <Link to="/profile" className="trip-plan-nav-btn outline">
@@ -282,8 +363,8 @@ const TripPlan = ({ tripPlanData = null }) => {
                         <div className="summary-chip">
                             <span className="chip-icon"><FaWallet style={{ color: '#F57C00' }} /></span>
                             <div className="chip-text">
-                                <span className="chip-label">Trip Budget</span>
-                                <span className="chip-val">{summary.budgetLabel.split(' (')[0]}</span>
+                                <span className="chip-label">Budget Preference</span>
+                                <span className="chip-val">{summary.budgetLabel.split(' (')[0]} (Preference)</span>
                             </div>
                         </div>
 
@@ -292,6 +373,22 @@ const TripPlan = ({ tripPlanData = null }) => {
                             <div className="chip-text">
                                 <span className="chip-label">Transport</span>
                                 <span className="chip-val">{summary.transportLabel}</span>
+                            </div>
+                        </div>
+
+                        <div className="summary-chip">
+                            <span className="chip-icon"><FaUtensils style={{ color: '#E65100' }} /></span>
+                            <div className="chip-text">
+                                <span className="chip-label">Food Pref</span>
+                                <span className="chip-val">{summary.foodPreference || 'Any'}</span>
+                            </div>
+                        </div>
+
+                        <div className="summary-chip">
+                            <span className="chip-icon"><FaMapPin style={{ color: '#2E7D32' }} /></span>
+                            <div className="chip-text">
+                                <span className="chip-label">Pickup Hub</span>
+                                <span className="chip-val">{summary.pickupLocation || 'Varanasi'}</span>
                             </div>
                         </div>
                     </div>
@@ -312,16 +409,58 @@ const TripPlan = ({ tripPlanData = null }) => {
                         </div>
                     </div>
 
-                    {/* Estimated Total Cost Pill */}
-                    <div className="hero-cost-footer">
-                        <div className="cost-info-group">
-                            <span className="cost-label">Est. Total Investment ({summary.travelers} Travelers):</span>
-                            <span className="cost-amount">{summary.estimatedTotalCost.formatted}</span>
-                        </div>
-                        <span className="cost-breakdown-hint">
-                            Includes Sightseeing Entry, Guided Sights, Boating & Regional Transit Across Eastern UP Circuits
-                        </span>
-                    </div>
+                    {/* Transparent Group & Per-Person Cost Breakdown */}
+                    {(() => {
+                        const sightseeingCost = summary.costBreakdown?.sightseeing ?? 0;
+                        const hasAnyMeal = itinerary.some((d) => Boolean(d.selectedMeal));
+                        const hasAnyStay = itinerary.some((d) => Boolean(d.selectedStay));
+                        const foodIncluded = summary.costBreakdown?.foodIncluded ?? (hasAnyMeal || (summary.costBreakdown?.food ?? 0) > 0);
+                        const accommodationIncluded = summary.costBreakdown?.accommodationIncluded ?? (hasAnyStay || (summary.costBreakdown?.accommodation ?? 0) > 0);
+
+                        return (
+                            <div className="hero-cost-breakdown-panel">
+                                <div className="cost-breakdown-grid">
+                                    <div className="cost-cat-pill">
+                                        <span className="cost-cat-label">🚗 Transport</span>
+                                        <span className="cost-cat-val">₹{(summary.costBreakdown?.transport ?? 0).toLocaleString('en-IN')}</span>
+                                    </div>
+                                    <div className="cost-cat-pill">
+                                        <span className="cost-cat-label">🏛️ Sightseeing</span>
+                                        <span className="cost-cat-val">
+                                            {sightseeingCost === 0 ? 'Free (₹0)' : `₹${sightseeingCost.toLocaleString('en-IN')}`}
+                                        </span>
+                                    </div>
+                                    <div className="cost-cat-pill">
+                                        <span className="cost-cat-label">🍴 Food (Est.)</span>
+                                        <span className={`cost-cat-val ${!foodIncluded ? 'not-included' : ''}`}>
+                                            {foodIncluded ? `₹${(summary.costBreakdown?.food ?? 0).toLocaleString('en-IN')}` : 'Not included'}
+                                        </span>
+                                    </div>
+                                    <div className="cost-cat-pill">
+                                        <span className="cost-cat-label">🏨 Accommodation (Est.)</span>
+                                        <span className={`cost-cat-val ${!accommodationIncluded ? 'not-included' : ''}`}>
+                                            {accommodationIncluded ? `₹${(summary.costBreakdown?.accommodation ?? 0).toLocaleString('en-IN')}` : 'Not included'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="hero-cost-footer">
+                                    <div className="cost-totals-pair">
+                                        <div className="cost-info-group">
+                                            <span className="cost-label">Est. Group Total (Whole Trip · {summary.travelers} Traveler{summary.travelers > 1 ? 's' : ''}):</span>
+                                            <span className="cost-amount">{summary.estimatedTotalCost.formatted}</span>
+                                        </div>
+                                        <div className="cost-per-person-chip">
+                                            Est. ₹{(summary.costBreakdown?.perPerson ?? summary.budgetPerPerson ?? 0).toLocaleString('en-IN')} / person (whole trip)
+                                        </div>
+                                    </div>
+                                    <span className="cost-breakdown-hint">
+                                        Live sum of current transport, sightseeing, meals &amp; overnight room selections (Demo Data estimates where marked).
+                                    </span>
+                                </div>
+                            </div>
+                        );
+                    })()}
                 </motion.section>
 
                 {/* 2. Sub-module Navigation Tabs */}
@@ -426,22 +565,25 @@ const TripPlan = ({ tripPlanData = null }) => {
                                         <div className="quick-stat-item">
                                             <FaCompass className="stat-icon-hotel" />
                                             <div>
-                                                <span className="stat-label">Attractions</span>
-                                                <span className="stat-val">{dayObj.activities.length} Tourist Places</span>
+                                                <span className="stat-label">Sightseeing Total</span>
+                                                <span className="stat-val">
+                                                    {dayObj.daySummary.sightseeingCount ?? dayObj.daySummary.touristSpotsCovered?.length ?? dayObj.activities.length} Places
+                                                    {dayObj.daySummary.totalSightseeingDuration ? ` • ${dayObj.daySummary.totalSightseeingDuration}` : ''}
+                                                </span>
                                             </div>
                                         </div>
                                         <div className="quick-stat-item">
                                             <FaCar className="stat-icon-transit" />
                                             <div>
-                                                <span className="stat-label">Daily Transit</span>
+                                                <span className="stat-label">Approx. Route Distance</span>
                                                 <span className="stat-val">{dayObj.daySummary.totalDistance} ({dayObj.daySummary.totalTravelTime})</span>
                                             </div>
                                         </div>
                                         <div className="quick-stat-item">
                                             <FaWallet className="stat-icon-cost" />
                                             <div>
-                                                <span className="stat-label">Est. Day Cost</span>
-                                                <span className="stat-val">₹{dayObj.daySummary.estimatedDayCost.toLocaleString('en-IN')}</span>
+                                                <span className="stat-label">Est. Day Total ({summary.travelers} {summary.travelers === 1 ? 'person' : 'people'})</span>
+                                                <span className="stat-val">₹{(dayObj.daySummary.estimatedDayCost || 0).toLocaleString('en-IN')}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -509,6 +651,22 @@ const TripPlan = ({ tripPlanData = null }) => {
                                                                             <FaStar /> {act.matchBadge || 'Matched to your selected interest'}
                                                                         </div>
                                                                     )}
+
+                                                                    {(() => {
+                                                                        const isSightStop = act.category !== 'transit' && act.category !== 'meal' && act.category !== 'stay';
+                                                                        const reasonText = act.recommendationReason
+                                                                            || act.recommendationMeta?.reason
+                                                                            || (act.category === 'meal' ? act.meal?.reason : null)
+                                                                            || (act.category === 'stay' ? act.stay?.reason : null);
+
+                                                                        if (!reasonText || act.category === 'transit') return null;
+                                                                        return (
+                                                                            <div className={`act-recommendation-reason ${isSightStop ? 'sight' : act.category}`}>
+                                                                                <span className="reason-badge-tag">Why picked</span>
+                                                                                <span className="reason-text">{reasonText}</span>
+                                                                            </div>
+                                                                        );
+                                                                    })()}
 
                                                                     <p className="act-description">{act.description}</p>
 
@@ -588,17 +746,258 @@ const TripPlan = ({ tripPlanData = null }) => {
                                                                                         <span className="meta-val">{act.estimatedDuration}</span>
                                                                                     </div>
                                                                                     <div className="meta-pill-item">
-                                                                                        <span className="meta-label">📍 Distance:</span>
+                                                                                        <span className="meta-label">📍 Approx. Distance:</span>
                                                                                         <span className="meta-val">{act.distance}</span>
                                                                                     </div>
                                                                                     <div className="meta-pill-item">
-                                                                                        <span className="meta-label">🚗 Transit Time:</span>
+                                                                                        <span className="meta-label">🚗 Est. Transit:</span>
                                                                                         <span className="meta-val">{act.travelTime}</span>
                                                                                     </div>
                                                                                     <div className="meta-pill-item">
                                                                                         <span className="meta-label">🪙 Est. Cost:</span>
-                                                                                        <span className="meta-val">₹{act.estimatedCost.toLocaleString('en-IN')} (for {summary.travelers})</span>
+                                                                                        <span className="meta-val">
+                                                                                            {(act.estimatedCost || 0) === 0
+                                                                                                ? 'Free (₹0)'
+                                                                                                : `₹${(act.estimatedCost || 0).toLocaleString('en-IN')} (for ${summary.travelers})`}
+                                                                                        </span>
                                                                                     </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        );
+                                                                    })()}
+
+                                                                    {/* Restaurant Lunch Metadata Box */}
+                                                                    {act.category === 'meal' && act.meal && (() => {
+                                                                        const {
+                                                                            isHoursUnverified,
+                                                                            isClosed: isClosedAtLunch,
+                                                                            hoursDisplay,
+                                                                            isPureVegKitchen,
+                                                                            shortKitchenLabel: kitchenBadgeText
+                                                                        } = getRestaurantDisplayMeta(act.meal);
+                                                                        const isTopMeal = dayObj.mealMeta?.recommended?.id === act.meal.id;
+                                                                        const mealAlts = [
+                                                                            dayObj.mealMeta?.recommended,
+                                                                            ...(dayObj.mealMeta?.alternatives || [])
+                                                                        ].filter(Boolean).filter((opt) => opt.id !== act.meal.id).slice(0, 2);
+
+                                                                        return (
+                                                                            <>
+                                                                                <div className="act-structured-highlight meal-box">
+                                                                                    <div className="highlight-top-row">
+                                                                                        <div className="highlight-badges-group">
+                                                                                            <span className="highlight-badge meal">
+                                                                                                <FaUtensils /> {(act.meal.foodTags || []).join(' · ') || 'Food Stop'}
+                                                                                            </span>
+                                                                                            <span className={`kitchen-type-badge ${isPureVegKitchen ? 'pure-veg' : 'mixed'}`}>
+                                                                                                {kitchenBadgeText}
+                                                                                            </span>
+                                                                                            {isTopMeal && (
+                                                                                                <span className="top-pick-badge">★ Top Recommendation</span>
+                                                                                            )}
+                                                                                            {isHoursUnverified && (
+                                                                                                <span className="unverified-hours-badge">Hours not verified</span>
+                                                                                            )}
+                                                                                            {isClosedAtLunch && (
+                                                                                                <span className="closed-warn-badge">Closed at planned lunch</span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                        {act.meal.isDemoData && (
+                                                                                            <span className="demo-data-badge">Demo Data</span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                    <div className="highlight-meta-row">
+                                                                                        <span><strong>Price:</strong> Est. ₹{act.meal.costPerPerson}/person (Est. ₹{act.meal.totalMealCost} total)</span>
+                                                                                        <span><strong>Hours:</strong> {hoursDisplay}</span>
+                                                                                        {(act.meal.plannedMealSlot || act.timeSlot) && (
+                                                                                            <span><strong>Planned Slot:</strong> {act.meal.plannedMealSlot || act.timeSlot}</span>
+                                                                                        )}
+                                                                                        {act.meal.approxDetourKm != null && (
+                                                                                            <span><strong>Approx. Detour:</strong> ~{act.meal.approxDetourKm} km</span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                {mealAlts.length > 0 && (
+                                                                                    <div className="card-alternatives-panel meal">
+                                                                                        <div className="card-alternatives-header">
+                                                                                            <span>🍽️ Ranked Lunch Alternatives (Up to 2)</span>
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="alt-view-all-link"
+                                                                                                onClick={() => setPickerModal({ type: 'meal', dayNumber: dayObj.day, broadenSearch: false })}
+                                                                                            >
+                                                                                                Compare all
+                                                                                            </button>
+                                                                                        </div>
+                                                                                        <div className="card-alternatives-list">
+                                                                                            {mealAlts.map((alt) => {
+                                                                                                const altMeta = getRestaurantDisplayMeta(alt);
+                                                                                                const altIsTop = dayObj.mealMeta?.recommended?.id === alt.id;
+                                                                                                return (
+                                                                                                    <div key={alt.id} className="card-alt-item">
+                                                                                                        <div className="card-alt-info">
+                                                                                                            <div className="card-alt-title-row">
+                                                                                                                <strong>{alt.name}</strong>
+                                                                                                                <span className={`kitchen-type-badge ${altMeta.isPureVegKitchen ? 'pure-veg' : 'mixed'}`}>
+                                                                                                                    {altMeta.isPureVegKitchen ? 'Pure Veg Kitchen' : 'Veg Options Available'}
+                                                                                                                </span>
+                                                                                                                {altIsTop && <span className="top-pick-badge">Top Pick</span>}
+                                                                                                                {altMeta.isHoursUnverified && <span className="unverified-hours-badge">Hours not verified</span>}
+                                                                                                            </div>
+                                                                                                            <span className="card-alt-reason">
+                                                                                                                {alt.plannedMealSlot ? `Slot ${alt.plannedMealSlot} · ` : ''}{alt.reason}
+                                                                                                            </span>
+                                                                                                        </div>
+                                                                                                        <button
+                                                                                                            type="button"
+                                                                                                            className="alt-quick-swap-btn"
+                                                                                                            onClick={() => handleSelectMeal(dayObj.day, alt)}
+                                                                                                        >
+                                                                                                            <FaExchangeAlt /> Swap
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                );
+                                                                                            })}
+                                                                                        </div>
+                                                                                    </div>
+                                                                                )}
+                                                                            </>
+                                                                        );
+                                                                    })()}
+
+                                                                    {/* Hotel Overnight Stay Metadata Box */}
+                                                                    {act.category === 'stay' && act.stay && (() => {
+                                                                        const isTopStay = dayObj.stayMeta?.recommended?.id === act.stay.id;
+                                                                        const stayAlts = [
+                                                                            dayObj.stayMeta?.recommended,
+                                                                            ...(dayObj.stayMeta?.alternatives || [])
+                                                                        ].filter(Boolean).filter((opt) => opt.id !== act.stay.id).slice(0, 2);
+                                                                        const matchedStayMeta = (dayObj.stayMeta?.candidates || []).find((h) => h.id === act.stay.id);
+                                                                        const routeDist = act.stay.approxRouteDistanceKm ?? matchedStayMeta?.approxRouteDistanceKm;
+                                                                        const fromEndDist = act.stay.approxDistanceFromDayEndKm ?? matchedStayMeta?.approxDistanceFromDayEndKm;
+                                                                        const toNextDist = act.stay.approxDistanceToNextStartKm ?? matchedStayMeta?.approxDistanceToNextStartKm;
+
+                                                                        return (
+                                                                            <>
+                                                                                <div className="act-structured-highlight stay-box">
+                                                                                    <div className="highlight-top-row">
+                                                                                        <div className="highlight-badges-group">
+                                                                                            <span className="highlight-badge stay">
+                                                                                                <FaHotel /> {act.stay.type || 'Stay'} · Cap. {act.stay.roomCapacity}/room
+                                                                                            </span>
+                                                                                            {isTopStay && (
+                                                                                                <span className="top-pick-badge">★ Top Recommendation</span>
+                                                                                            )}
+                                                                                            {act.stay.matchesBudgetTier && (
+                                                                                                <span className="tier-match-badge">Budget Tier Fit</span>
+                                                                                            )}
+                                                                                        </div>
+                                                                                        {act.stay.isDemoData && (
+                                                                                            <span className="demo-data-badge">Demo Data</span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                    <div className="highlight-meta-row">
+                                                                                        <span><strong>Rate:</strong> Est. ₹{(act.stay.pricePerNight || act.stay.estimatedPricePerNight || 0).toLocaleString('en-IN')}/room/night</span>
+                                                                                        <span><strong>Rooms Needed:</strong> {act.stay.roomsNeeded} room{act.stay.roomsNeeded > 1 ? 's' : ''} (Cap. {act.stay.roomCapacity}/room, for {summary.travelers})</span>
+                                                                                        <span><strong>Est. Group Stay Cost:</strong> ₹{(act.stay.totalStayCost || 0).toLocaleString('en-IN')}</span>
+                                                                                        {routeDist != null && (
+                                                                                            <span>
+                                                                                                <strong>Route Link:</strong> ~{routeDist} km
+                                                                                                {fromEndDist != null ? ` (~${fromEndDist} km from Day ${dayObj.day} end` : ''}
+                                                                                                {fromEndDist != null && dayObj.day < itinerary.length && toNextDist != null ? `, ~${toNextDist} km to Day ${dayObj.day + 1} start)` : fromEndDist != null ? ')' : ''}
+                                                                                            </span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                    {act.stay.amenities && act.stay.amenities.length > 0 && (
+                                                                                        <div className="stay-amenities-strip">
+                                                                                            {act.stay.amenities.map((am, amIdx) => (
+                                                                                                <span key={amIdx} className="amenity-tag">✓ {am}</span>
+                                                                                            ))}
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+
+                                                                                {stayAlts.length > 0 && (
+                                                                                    <div className="card-alternatives-panel stay">
+                                                                                        <div className="card-alternatives-header">
+                                                                                            <span>🏨 Ranked Stay Alternatives (Up to 2)</span>
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="alt-view-all-link"
+                                                                                                onClick={() => setPickerModal({ type: 'stay', dayNumber: dayObj.day })}
+                                                                                            >
+                                                                                                Compare all
+                                                                                            </button>
+                                                                                        </div>
+                                                                                        <div className="card-alternatives-list">
+                                                                                            {stayAlts.map((alt) => {
+                                                                                                const altIsTop = dayObj.stayMeta?.recommended?.id === alt.id;
+                                                                                                return (
+                                                                                                    <div key={alt.id} className="card-alt-item">
+                                                                                                        <div className="card-alt-info">
+                                                                                                            <div className="card-alt-title-row">
+                                                                                                                <strong>{alt.name}</strong>
+                                                                                                                {altIsTop && <span className="top-pick-badge">Top Pick</span>}
+                                                                                                                {alt.matchesBudgetTier && <span className="tier-match-badge">Budget Fit</span>}
+                                                                                                            </div>
+                                                                                                            <span className="card-alt-reason">{alt.reason}</span>
+                                                                                                        </div>
+                                                                                                        <button
+                                                                                                            type="button"
+                                                                                                            className="alt-quick-swap-btn"
+                                                                                                            onClick={() => handleSelectStay(dayObj.day, alt)}
+                                                                                                        >
+                                                                                                            <FaExchangeAlt /> Swap
+                                                                                                        </button>
+                                                                                                    </div>
+                                                                                                );
+                                                                                            })}
+                                                                                        </div>
+                                                                                    </div>
+                                                                                )}
+                                                                            </>
+                                                                        );
+                                                                    })()}
+
+                                                                    {/* Sightseeing Ranked Alternatives (Up to 2) */}
+                                                                    {act.category !== 'transit' && act.category !== 'meal' && act.category !== 'stay' && (() => {
+                                                                        const sightAlts = (act.alternativeStops || []).slice(0, 2);
+                                                                        const hasCandidates = sightAlts.length > 0 || (dayObj.attractionMeta?.candidates?.length || 0) > 1;
+                                                                        if (sightAlts.length === 0) return null;
+                                                                        return (
+                                                                            <div className="card-alternatives-panel sight">
+                                                                                <div className="card-alternatives-header">
+                                                                                    <span>🧭 Alternative Attractions for This Stop (Up to 2)</span>
+                                                                                    {hasCandidates && (
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            className="alt-view-all-link"
+                                                                                            onClick={() => setPickerModal({ type: 'attraction', dayNumber: dayObj.day, activityId: act.id })}
+                                                                                        >
+                                                                                            Browse district stops
+                                                                                        </button>
+                                                                                    )}
+                                                                                </div>
+                                                                                <div className="card-alternatives-list">
+                                                                                    {sightAlts.map((alt) => (
+                                                                                        <div key={alt.id} className="card-alt-item">
+                                                                                            <div className="card-alt-info">
+                                                                                                <div className="card-alt-title-row">
+                                                                                                    <strong>{alt.place}</strong>
+                                                                                                    <span className="alt-meta-chip">{alt.categoryLabel} · {alt.estimatedDuration}</span>
+                                                                                                </div>
+                                                                                                <span className="card-alt-reason">{alt.reason}</span>
+                                                                                            </div>
+                                                                                            <button
+                                                                                                type="button"
+                                                                                                className="alt-quick-swap-btn"
+                                                                                                onClick={() => handleSwapAttraction(dayObj.day, act.id, alt)}
+                                                                                            >
+                                                                                                <FaExchangeAlt /> Swap
+                                                                                            </button>
+                                                                                        </div>
+                                                                                    ))}
                                                                                 </div>
                                                                             </div>
                                                                         );
@@ -622,21 +1021,68 @@ const TripPlan = ({ tripPlanData = null }) => {
                                                                             <FaMapMarkedAlt /> View on Map
                                                                         </button>
                                                                         <a
-                                                                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.place + ', Uttar Pradesh')}`}
+                                                                            href={act.meal?.mapsUrl || act.stay?.mapsUrl || act.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.place + ', Uttar Pradesh')}`}
                                                                             target="_blank"
                                                                             rel="noopener noreferrer"
                                                                             className="act-btn gmaps-btn"
-                                                                            title="Open location on Google Maps"
+                                                                            title="View on Google Maps"
                                                                         >
-                                                                            <FaGoogle /> Google Maps ↗
+                                                                            <FaGoogle /> View on Maps ↗
                                                                         </a>
-                                                                        <button
-                                                                            type="button"
-                                                                            className="act-btn ai-btn"
-                                                                            onClick={() => handleAskAiGuide(act.place)}
-                                                                        >
-                                                                            <FaRobot /> Ask AI Guide
-                                                                        </button>
+                                                                        {act.category === 'meal' ? (
+                                                                            <>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="act-btn swap-btn"
+                                                                                    onClick={() => setPickerModal({ type: 'meal', dayNumber: dayObj.day, broadenSearch: false })}
+                                                                                >
+                                                                                    <FaExchangeAlt /> Swap Lunch
+                                                                                </button>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="act-btn remove-btn"
+                                                                                    onClick={() => handleRemoveMeal(dayObj.day)}
+                                                                                >
+                                                                                    <FaTrashAlt /> Remove Meal
+                                                                                </button>
+                                                                            </>
+                                                                        ) : act.category === 'stay' ? (
+                                                                            <>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="act-btn swap-btn"
+                                                                                    onClick={() => setPickerModal({ type: 'stay', dayNumber: dayObj.day })}
+                                                                                >
+                                                                                    <FaExchangeAlt /> Swap Hotel
+                                                                                </button>
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="act-btn remove-btn"
+                                                                                    onClick={() => handleRemoveStay(dayObj.day)}
+                                                                                >
+                                                                                    <FaTrashAlt /> Remove Stay
+                                                                                </button>
+                                                                            </>
+                                                                        ) : (
+                                                                            <>
+                                                                                {act.category !== 'transit' && ((act.alternativeStops?.length || 0) > 0 || (act.recommendationMeta?.candidates?.length || 0) > 1 || (dayObj.attractionMeta?.candidates?.length || 0) > 1) && (
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="act-btn swap-btn"
+                                                                                        onClick={() => setPickerModal({ type: 'attraction', dayNumber: dayObj.day, activityId: act.id })}
+                                                                                    >
+                                                                                        <FaExchangeAlt /> Swap Stop
+                                                                                    </button>
+                                                                                )}
+                                                                                <button
+                                                                                    type="button"
+                                                                                    className="act-btn ai-btn"
+                                                                                    onClick={() => handleAskAiGuide(act.place)}
+                                                                                >
+                                                                                    <FaRobot /> Ask AI Guide
+                                                                                </button>
+                                                                            </>
+                                                                        )}
                                                                     </div>
                                                                 </motion.div>
                                                             )}
@@ -645,6 +1091,85 @@ const TripPlan = ({ tripPlanData = null }) => {
                                                 </div>
                                             );
                                         })}
+                                    </div>
+
+                                    {/* Meal & Overnight Stay Control Notices (shown when unselected / unmatched / district missing) */}
+                                    <div className="day-addon-controls-section">
+                                        {!dayObj.selectedMeal && (
+                                            <div className={`addon-status-strip ${dayObj.mealMeta?.status === 'no_match' && !dayObj.mealRemovedByUser ? 'warning' : 'neutral'}`}>
+                                                <div className="addon-status-text">
+                                                    <FaUtensils />
+                                                    {dayObj.mealMeta?.status === 'no_district_data' ? (
+                                                        <span>
+                                                            <strong>No local food listings yet:</strong> {dayObj.mealMeta?.noMatchMessage || `Curated restaurant recommendations cover Varanasi, Mirzapur & Sonbhadra in this release (${dayObj.destination} sightseeing remains active).`}
+                                                        </span>
+                                                    ) : dayObj.mealMeta?.status === 'no_match' && !dayObj.mealRemovedByUser ? (
+                                                        <span>
+                                                            <FaExclamationTriangle style={{ marginRight: '6px', color: '#E65100' }} />
+                                                            {dayObj.mealMeta?.noMatchMessage || `No matching ${summary.foodPreference} lunch option open at planned lunch is listed in ${dayObj.destination}.`}
+                                                        </span>
+                                                    ) : (
+                                                        <span>Lunch stop is not currently included in Day {dayObj.day}.</span>
+                                                    )}
+                                                </div>
+                                                {dayObj.mealMeta?.status !== 'no_district_data' && (
+                                                    <button
+                                                        type="button"
+                                                        className={`addon-action-btn ${dayObj.mealMeta?.status === 'no_match' && !dayObj.mealRemovedByUser ? 'broaden-btn' : ''}`}
+                                                        onClick={() =>
+                                                            setPickerModal({
+                                                                type: 'meal',
+                                                                dayNumber: dayObj.day,
+                                                                broadenSearch: dayObj.mealMeta?.status === 'no_match' && !dayObj.mealRemovedByUser
+                                                            })
+                                                        }
+                                                    >
+                                                        {dayObj.mealMeta?.status === 'no_match' ? (
+                                                            <>Broaden Search</>
+                                                        ) : (
+                                                            <><FaPlus /> Add Lunch Stop</>
+                                                        )}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {!dayObj.selectedStay && (
+                                            <div className="addon-status-strip neutral">
+                                                <div className="addon-status-text">
+                                                    <FaHotel />
+                                                    {dayObj.stayMeta?.status === 'no_district_data' ? (
+                                                        <span>
+                                                            <strong>No hotel listings yet:</strong> {dayObj.stayMeta?.noMatchMessage || 'Overnight stay recommendations cover Varanasi, Mirzapur & Sonbhadra in this release.'}
+                                                        </span>
+                                                    ) : itinerary.length === 1 ? (
+                                                        <span>
+                                                            Overnight hotel stays are kept off by default for a 1-day trip.
+                                                            {dayObj.stayMeta?.recommended ? ` Top option: ${dayObj.stayMeta.recommended.name} (${dayObj.stayMeta.recommended.reason}).` : ''}
+                                                        </span>
+                                                    ) : dayObj.day === itinerary.length ? (
+                                                        <span>
+                                                            Final trip day — no overnight hotel added by default.
+                                                            {dayObj.stayMeta?.recommended ? ` Top option: ${dayObj.stayMeta.recommended.name} (${dayObj.stayMeta.recommended.reason}).` : ''}
+                                                        </span>
+                                                    ) : (
+                                                        <span>
+                                                            Overnight hotel stay removed for Night {dayObj.day}.
+                                                            {dayObj.stayMeta?.recommended ? ` Top recommendation: ${dayObj.stayMeta.recommended.name} (${dayObj.stayMeta.recommended.reason}).` : ''}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {dayObj.stayMeta?.status !== 'no_district_data' && (
+                                                    <button
+                                                        type="button"
+                                                        className="addon-action-btn"
+                                                        onClick={() => setPickerModal({ type: 'stay', dayNumber: dayObj.day })}
+                                                    >
+                                                        <FaPlus /> Add Overnight Stay
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 </article>
                             ))}
@@ -750,6 +1275,368 @@ const TripPlan = ({ tripPlanData = null }) => {
                     </motion.div>
                 )}
             </main>
+
+            {/* ============================================================ */}
+            {/* SWAP / SELECT SIGHTSEEING, LUNCH OR HOTEL MODAL */}
+            {/* ============================================================ */}
+            {pickerModal && (() => {
+                const targetDay = itinerary.find((d) => d.day === pickerModal.dayNumber);
+                if (!targetDay) return null;
+
+                const isAttraction = pickerModal.type === 'attraction';
+                const isMeal = pickerModal.type === 'meal';
+                const targetAct = isAttraction
+                    ? targetDay.activities.find((a) => a.id === pickerModal.activityId)
+                    : null;
+                if (isAttraction && !targetAct) return null;
+
+                const stripActPrefix = (id) => String(id || '').replace(/^d\d+_act_\d+_/, '');
+                const currentSightBaseId = targetAct ? stripActPrefix(targetAct.id) : null;
+                const slotAlts = targetAct ? (targetAct.alternativeStops || []).slice(0, 2) : [];
+                const slotAltIds = new Set(slotAlts.map((a) => stripActPrefix(a.id)));
+                const allDistrictSights = (targetDay.attractionMeta?.candidates || targetAct?.recommendationMeta?.candidates || [])
+                    .filter((c) => {
+                        const cid = stripActPrefix(c.id);
+                        return cid !== currentSightBaseId && !slotAltIds.has(cid);
+                    });
+
+                const matchingMealList = targetDay.mealMeta?.matchingCandidates || [];
+                const broadenedMealList = targetDay.mealMeta?.broadenedCandidates || [];
+                const allMealList = targetDay.mealMeta?.allDistrictCandidates || [];
+                const isBroadened = Boolean(pickerModal.broadenSearch);
+                const visibleMeals = isBroadened
+                    ? (allMealList.length > 0 ? allMealList : broadenedMealList)
+                    : matchingMealList;
+
+                const hotelsList = targetDay.stayMeta?.candidates || [];
+
+                return (
+                    <div className="trip-picker-overlay" onClick={() => setPickerModal(null)}>
+                        <div className="trip-picker-modal" onClick={(e) => e.stopPropagation()}>
+                            <div className="picker-modal-header">
+                                <div>
+                                    <h3>
+                                        {isAttraction
+                                            ? `Swap Sightseeing Stop — Day ${targetDay.day} (${targetDay.destination})`
+                                            : isMeal
+                                                ? `Select Lunch Stop — Day ${targetDay.day} (${targetDay.destination})`
+                                                : `Select Overnight Stay — Night ${targetDay.day} (${targetDay.destination})`}
+                                    </h3>
+                                    <p className="picker-modal-sub">
+                                        {isAttraction
+                                            ? `Replacing "${targetAct.place}" • Ranked by theme match & approx distance from pickup/previous stop.`
+                                            : isMeal
+                                                ? `Preference: ${summary.foodPreference || 'Any'} • Budget Tier: ${(summary.budgetTier || 'moderate').toUpperCase()} • Ranked by lunch hours, detour & cost fit.`
+                                                : `Budget Tier: ${(summary.budgetTier || 'moderate').toUpperCase()} • Group: ${summary.travelers} traveler(s) • Ranked by route position, room capacity & total price.`}
+                                    </p>
+                                </div>
+                                <button type="button" className="picker-close-btn" onClick={() => setPickerModal(null)} aria-label="Close modal">
+                                    <FaTimes />
+                                </button>
+                            </div>
+
+                            {isMeal && (
+                                <div className="picker-filter-bar">
+                                    <div className="picker-filter-row">
+                                        <label className="picker-toggle-label">
+                                            <input
+                                                type="checkbox"
+                                                checked={isBroadened}
+                                                onChange={(e) =>
+                                                    setPickerModal((prev) => ({ ...prev, broadenSearch: e.target.checked }))
+                                                }
+                                            />
+                                            <span>Show all food options in {targetDay.destination} ({allMealList.length} total)</span>
+                                        </label>
+                                        {broadenedMealList.length > 0 && (
+                                            <button
+                                                type="button"
+                                                className={isBroadened ? 'strict-toggle-btn' : 'broaden-search-btn'}
+                                                onClick={() =>
+                                                    setPickerModal((prev) => ({ ...prev, broadenSearch: !prev.broadenSearch }))
+                                                }
+                                            >
+                                                {isBroadened
+                                                    ? 'Show Strict Matches Only'
+                                                    : `Broaden Search (${broadenedMealList.length} more)`}
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="picker-options-list">
+                                {isAttraction ? (
+                                    <>
+                                        {/* Current / Top Slot Pick */}
+                                        <div className="picker-section-block">
+                                            <div className="picker-section-title">Current Stop</div>
+                                            <div className="picker-option-card selected">
+                                                <div className="picker-opt-main">
+                                                    <div className="picker-opt-title-row">
+                                                        <h4>{targetAct.place}</h4>
+                                                        <span className="top-pick-badge">Current Pick</span>
+                                                        {targetAct.isUserPreferenceMatch && (
+                                                            <span className="tier-match-badge">Theme Match</span>
+                                                        )}
+                                                    </div>
+                                                    {(targetAct.recommendationReason || targetAct.recommendationMeta?.reason) && (
+                                                        <p className="picker-opt-reason">
+                                                            {targetAct.recommendationReason || targetAct.recommendationMeta?.reason}
+                                                        </p>
+                                                    )}
+                                                    <div className="picker-opt-meta">
+                                                        <span><strong>Category:</strong> {targetAct.categoryLabel}</span>
+                                                        <span><strong>Duration:</strong> {targetAct.estimatedDuration}</span>
+                                                        <span><strong>Distance:</strong> {targetAct.distance}</span>
+                                                        <span><strong>Est. Cost:</strong> ₹{(targetAct.estimatedCost || 0).toLocaleString('en-IN')}</span>
+                                                    </div>
+                                                </div>
+                                                <div className="picker-opt-actions">
+                                                    <button type="button" className="picker-select-btn active" disabled>
+                                                        ✓ Selected
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Recommended Alternatives (Up to 2) */}
+                                        {slotAlts.length > 0 && (
+                                            <div className="picker-section-block">
+                                                <div className="picker-section-title">Recommended Alternatives (Up to 2)</div>
+                                                {slotAlts.map((alt, idx) => (
+                                                    <div key={alt.id} className="picker-option-card">
+                                                        <div className="picker-opt-main">
+                                                            <div className="picker-opt-title-row">
+                                                                <h4>{alt.place}</h4>
+                                                                <span className="alt-pick-badge">Alternative #{idx + 1}</span>
+                                                                {alt.candidate?.isUserPreferenceMatch && (
+                                                                    <span className="tier-match-badge">Theme Match</span>
+                                                                )}
+                                                            </div>
+                                                            <p className="picker-opt-reason">{alt.reason}</p>
+                                                            <div className="picker-opt-meta">
+                                                                <span><strong>Category:</strong> {alt.categoryLabel}</span>
+                                                                <span><strong>Duration:</strong> {alt.estimatedDuration}</span>
+                                                                <span><strong>Approx. Distance:</strong> ~{alt.approxDistanceFromPrevKm ?? 0} km (~{alt.approxTravelMinutes ?? 0} mins)</span>
+                                                                <span><strong>Est. Cost:</strong> ₹{(alt.estimatedCost || 0).toLocaleString('en-IN')}</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="picker-opt-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="picker-select-btn"
+                                                                onClick={() => handleSwapAttraction(targetDay.day, targetAct.id, alt)}
+                                                            >
+                                                                Swap to This
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {/* Other District Attractions */}
+                                        {allDistrictSights.length > 0 && (
+                                            <div className="picker-section-block">
+                                                <div className="picker-section-title">Other {targetDay.destination} Attractions</div>
+                                                {allDistrictSights.map((cand) => (
+                                                    <div key={cand.id} className={`picker-option-card ${cand.alreadyInDay ? 'in-day-disabled' : ''}`}>
+                                                        <div className="picker-opt-main">
+                                                            <div className="picker-opt-title-row">
+                                                                <h4>{cand.place}</h4>
+                                                                {cand.isUserPreferenceMatch && (
+                                                                    <span className="tier-match-badge">Theme Match</span>
+                                                                )}
+                                                                {cand.alreadyInDay && (
+                                                                    <span className="trip-info-badge">Already in Day {targetDay.day}</span>
+                                                                )}
+                                                                {!cand.alreadyInDay && cand.alreadyInTrip && (
+                                                                    <span className="trip-info-badge">Scheduled on another day</span>
+                                                                )}
+                                                            </div>
+                                                            <p className="picker-opt-reason">{cand.reason}</p>
+                                                            <div className="picker-opt-meta">
+                                                                <span><strong>Category:</strong> {cand.categoryLabel}</span>
+                                                                <span><strong>Duration:</strong> {cand.estimatedDuration}</span>
+                                                                <span><strong>Approx. Distance:</strong> ~{cand.approxDistanceFromPrevKm ?? 0} km (~{cand.approxTravelMinutes ?? 0} mins)</span>
+                                                                <span><strong>Est. Cost:</strong> ₹{(cand.estimatedCost || 0).toLocaleString('en-IN')}</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="picker-opt-actions">
+                                                            <button
+                                                                type="button"
+                                                                className="picker-select-btn"
+                                                                disabled={Boolean(cand.alreadyInDay)}
+                                                                onClick={() => handleSwapAttraction(targetDay.day, targetAct.id, cand)}
+                                                            >
+                                                                {cand.alreadyInDay ? `In Day ${targetDay.day}` : 'Swap to This'}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </>
+                                ) : isMeal ? (
+                                    !isBroadened && visibleMeals.length === 0 ? (
+                                        <div className="picker-no-match-box">
+                                            <FaExclamationTriangle className="no-match-icon" />
+                                            <h4>No matching {summary.foodPreference || 'Any'} restaurants open at planned lunch</h4>
+                                            <p>
+                                                {targetDay.mealMeta?.noMatchMessage
+                                                    || `No ${summary.foodPreference} restaurants open at planned lunch are listed in ${targetDay.destination}.`}
+                                            </p>
+                                            {broadenedMealList.length > 0 && (
+                                                <button
+                                                    type="button"
+                                                    className="broaden-search-btn"
+                                                    onClick={() => setPickerModal((prev) => ({ ...prev, broadenSearch: true }))}
+                                                >
+                                                    Broaden Search / Show all food options ({broadenedMealList.length})
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        visibleMeals.map((rest) => {
+                                            const isSelected = targetDay.selectedMeal?.id === rest.id;
+                                            const isTopRec = targetDay.mealMeta?.recommended?.id === rest.id;
+                                            const altIdx = (targetDay.mealMeta?.alternatives || []).findIndex((a) => a.id === rest.id);
+                                            const isDietaryMismatch = rest.matchesPreference === false;
+                                            const {
+                                                isHoursUnverified,
+                                                isClosed,
+                                                hoursDisplay: hoursText,
+                                                isPureVegKitchen,
+                                                fullKitchenLabel: kitchenLabel
+                                            } = getRestaurantDisplayMeta(rest);
+
+                                            return (
+                                                <div key={rest.id} className={`picker-option-card ${isSelected ? 'selected' : ''} ${isClosed ? 'closed-disabled' : ''}`}>
+                                                    <div className="picker-opt-main">
+                                                        <div className="picker-opt-title-row">
+                                                            <h4>{rest.name}</h4>
+                                                            <span className={`kitchen-type-badge ${isPureVegKitchen ? 'pure-veg' : 'mixed'}`}>
+                                                                {kitchenLabel}
+                                                            </span>
+                                                            {isTopRec && <span className="top-pick-badge">★ Top Recommendation</span>}
+                                                            {altIdx !== -1 && <span className="alt-pick-badge">Alternative #{altIdx + 1}</span>}
+                                                            {rest.isDemoData && <span className="demo-data-badge">Demo Data</span>}
+                                                            {isHoursUnverified && (
+                                                                <span className="unverified-hours-badge">Hours not verified</span>
+                                                            )}
+                                                            {isClosed && (
+                                                                <span className="closed-warn-badge">Closed at planned lunch</span>
+                                                            )}
+                                                            {isDietaryMismatch && (
+                                                                <span className="mismatch-warn-badge">
+                                                                    Not {summary.foodPreference} ({(rest.foodTags || []).join(', ') || 'Other'})
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        {rest.exclusionReason && (
+                                                            <p className="picker-exclusion-reason">
+                                                                <strong>Why excluded:</strong> {rest.exclusionReason}
+                                                            </p>
+                                                        )}
+                                                        {rest.reason && <p className="picker-opt-reason">{rest.reason}</p>}
+                                                        <p className="picker-opt-desc">{rest.specialties}</p>
+                                                        <div className="picker-opt-meta">
+                                                            <span><strong>Food:</strong> {(rest.foodTags || []).join(', ')}</span>
+                                                            <span><strong>Est. Price:</strong> ₹{rest.estimatedCostPerPerson}/person (₹{(rest.estimatedCostPerPerson * summary.travelers).toLocaleString('en-IN')} group)</span>
+                                                            <span><strong>Hours:</strong> {hoursText}</span>
+                                                            {rest.plannedMealSlot && (
+                                                                <span><strong>Calculated Meal Slot:</strong> {rest.plannedMealSlot}</span>
+                                                            )}
+                                                            <span><strong>Approx. Detour:</strong> ~{rest.approxDetourKm ?? 0} km</span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="picker-opt-actions">
+                                                        <a
+                                                            href={rest.mapsUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="picker-maps-link"
+                                                        >
+                                                            <FaGoogle /> View on Maps ↗
+                                                        </a>
+                                                        <button
+                                                            type="button"
+                                                            className={`picker-select-btn ${isSelected ? 'active' : ''}`}
+                                                            disabled={isClosed}
+                                                            title={isClosed ? (rest.exclusionReason || 'Closed during planned lunch window') : undefined}
+                                                            onClick={() => handleSelectMeal(targetDay.day, rest)}
+                                                        >
+                                                            {isClosed ? 'Closed at Lunch Slot' : isSelected ? '✓ Selected' : 'Select Lunch'}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })
+                                    )
+                                ) : (
+                                    hotelsList.length === 0 ? (
+                                        <div className="picker-empty-msg">
+                                            <p>{targetDay.stayMeta?.noMatchMessage || `No curated hotel listings available for ${targetDay.destination}.`}</p>
+                                        </div>
+                                    ) : (
+                                        hotelsList.map((hotel) => {
+                                            const isSelected = targetDay.selectedStay?.id === hotel.id;
+                                            const isTopRec = targetDay.stayMeta?.recommended?.id === hotel.id;
+                                            const altIdx = (targetDay.stayMeta?.alternatives || []).findIndex((a) => a.id === hotel.id);
+
+                                            return (
+                                                <div key={hotel.id} className={`picker-option-card ${isSelected ? 'selected' : ''}`}>
+                                                    <div className="picker-opt-main">
+                                                        <div className="picker-opt-title-row">
+                                                            <h4>{hotel.name}</h4>
+                                                            {isTopRec && <span className="top-pick-badge">★ Top Recommendation</span>}
+                                                            {altIdx !== -1 && <span className="alt-pick-badge">Alternative #{altIdx + 1}</span>}
+                                                            {hotel.isDemoData && <span className="demo-data-badge">Demo Data</span>}
+                                                            {hotel.matchesBudgetTier && (
+                                                                <span className="tier-match-badge">Matches Budget Tier</span>
+                                                            )}
+                                                        </div>
+                                                        {hotel.reason && <p className="picker-opt-reason">{hotel.reason}</p>}
+                                                        <p className="picker-opt-desc">{hotel.type} · {hotel.area} · {(hotel.amenities || []).join(', ')}</p>
+                                                        <div className="picker-opt-meta">
+                                                            <span><strong>Est. Rate:</strong> ₹{hotel.estimatedPricePerNight.toLocaleString('en-IN')}/room/night</span>
+                                                            <span><strong>Rooms Needed:</strong> {hotel.roomsNeeded} room(s) (Cap. {hotel.roomCapacity}/room)</span>
+                                                            <span><strong>Est. Group Stay Cost:</strong> ₹{hotel.estimatedStayCost.toLocaleString('en-IN')}</span>
+                                                            <span>
+                                                                <strong>Route Position:</strong> ~{hotel.approxRouteDistanceKm} km route link
+                                                                {hotel.approxDistanceFromDayEndKm != null ? ` (~${hotel.approxDistanceFromDayEndKm} km from Day ${targetDay.day} end` : ''}
+                                                                {hotel.approxDistanceFromDayEndKm != null && targetDay.day < itinerary.length && hotel.approxDistanceToNextStartKm != null ? `, ~${hotel.approxDistanceToNextStartKm} km to Day ${targetDay.day + 1} start)` : hotel.approxDistanceFromDayEndKm != null ? ')' : ''}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="picker-opt-actions">
+                                                        <a
+                                                            href={hotel.mapsUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="picker-maps-link"
+                                                        >
+                                                            <FaGoogle /> View on Maps ↗
+                                                        </a>
+                                                        <button
+                                                            type="button"
+                                                            className={`picker-select-btn ${isSelected ? 'active' : ''}`}
+                                                            onClick={() => handleSelectStay(targetDay.day, hotel)}
+                                                        >
+                                                            {isSelected ? '✓ Selected' : 'Select Hotel'}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })
+                                    )
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            })()}
 
             {/* ============================================================ */}
             {/* FULLSCREEN REAL PHOTO LIGHTBOX MODAL */}

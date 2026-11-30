@@ -58,6 +58,33 @@
             </div>
         </div>
 
+        <!-- Slide 4: Varanasi Dashashwamedh Ghat -->
+        <div class="slide">
+            <img src="/varansi/Dashashwamedh Ghat/Dashashwamedh Ghat.jpg" alt="Dashashwamedh Ghat Varanasi">
+            <div class="slide-content">
+                <h2>Dashashwamedh Ghat, Varanasi</h2>
+                <p>Experience sacred Ganga Aarti and sunrise boat cruises across 84 ghats.</p>
+            </div>
+        </div>
+
+        <!-- Slide 5: Mirzapur Wyndham Falls -->
+        <div class="slide">
+            <img src="/mirzapur/wyndham-falls/wyndham-falls-1.jpg" alt="Wyndham Waterfalls Mirzapur">
+            <div class="slide-content">
+                <h2>Vindhya Waterfalls, Mirzapur</h2>
+                <p>Explore cascading waterfalls, sandstone canyons, and Chunar Fort.</p>
+            </div>
+        </div>
+
+        <!-- Slide 6: Ayodhya Shri Ram Janmabhoomi -->
+        <div class="slide">
+            <img src="/ayodhya/ram-janmabhoomi/ram-janmabhoomi-1.jpg" alt="Ram Janmabhoomi Ayodhya">
+            <div class="slide-content">
+                <h2>Heritage Circuits of Uttar Pradesh</h2>
+                <p>Journey through Ayodhya, Prayagraj, Lucknow, Mathura &amp; Sonbhadra.</p>
+            </div>
+        </div>
+
         <!-- Controls -->
         <button class="control-btn prev-btn" onclick="moveSlide(-1)">&#10094;</button>
         <button class="control-btn next-btn" onclick="moveSlide(1)">&#10095;</button>
@@ -67,6 +94,9 @@
             <div class="dot active" onclick="goToSlide(0)"></div>
             <div class="dot" onclick="goToSlide(1)"></div>
             <div class="dot" onclick="goToSlide(2)"></div>
+            <div class="dot" onclick="goToSlide(3)"></div>
+            <div class="dot" onclick="goToSlide(4)"></div>
+            <div class="dot" onclick="goToSlide(5)"></div>
         </div>
 
         <!-- Route Planner CTA -->
@@ -199,7 +229,25 @@
 
         // Location Data
         const stateData = {
-            "Uttar Pradesh": ["Agra", "Varanasi", "Lucknow", "Prayagraj", "Mathura", "Ayodhya", "Mirzapur", "Sonbhadra"],
+            "Uttar Pradesh": [
+                "Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya", "Azamgarh",
+                "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki", "Bareilly", "Basti", "Bhadohi", "Bijnor", "Budaun", "Bulandshahr",
+                "Chandauli", "Chitrakoot",
+                "Deoria",
+                "Etah", "Etawah",
+                "Farrukhabad", "Fatehpur", "Firozabad",
+                "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur",
+                "Hamirpur", "Hapur", "Hardoi", "Hathras",
+                "Jalaun", "Jaunpur", "Jhansi",
+                "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kushinagar",
+                "Lakhimpur Kheri", "Lalitpur", "Lucknow",
+                "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar",
+                "Pilibhit", "Pratapgarh", "Prayagraj",
+                "Raebareli", "Rampur",
+                "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur",
+                "Unnao",
+                "Varanasi"
+            ],
             "Madhya Pradesh": ["Ujjain", "Indore", "Bhopal", "Gwalior", "Khajuraho"],
             "Rajasthan": ["Jaipur", "Udaipur", "Jodhpur", "Jaisalmer", "Pushkar"],
             "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik", "Aurangabad"]
@@ -235,22 +283,8 @@
             const district = document.getElementById("district-select").value;
 
             if (state && district) {
-                if (district === "Varanasi") {
-                    window.location.href = "varanasi.html";
-                } else if (district === "Prayagraj") {
-                    window.location.href = "prayagraj.html";
-                } else if (district === "Agra") {
-                    window.location.href = "agra.html";
-                } else if (district === "Lucknow") {
-                    window.location.href = "lucknow.html";
-                } else if (district === "Mathura") {
-                    window.location.href = "mathura.html";
-                } else if (district === "Ayodhya") {
-                    window.location.href = "ayodhya.html";
-                } else if (district === "Mirzapur") {
-                    window.location.href = "mirzapur.html";
-                } else if (district === "Sonbhadra" || district === "Sonebhadra") {
-                    window.location.href = "sonebhadra.html";
+                if (state === "Uttar Pradesh") {
+                    window.location.href = `district.html?name=${encodeURIComponent(district)}`;
                 } else {
                     alert(`Searching for best places in ${district}, ${state}...`);
                 }
@@ -387,13 +421,25 @@
                     <button type="button" id="wizard-back-btn" class="wizard-back-btn hidden" onclick="wizardGoBack()">
                         ← Back
                     </button>
-                    <span id="wizard-step-badge" class="wizard-step-badge">Question 1 of 6</span>
+                    <span id="wizard-step-badge" class="wizard-step-badge">Question 1 of 7</span>
                     <button type="button" class="wizard-close-btn" onclick="closeTripWizardModal()" title="Close">
                         ✕
                     </button>
                 </div>
                 <div class="wizard-progress-track">
                     <div id="wizard-progress-fill" class="wizard-progress-fill"></div>
+                </div>
+                <div id="wizard-edit-jump-bar" class="wizard-edit-jump-bar hidden">
+                    <span class="wizard-edit-banner-tag">Editing Saved Answers</span>
+                    <div class="wizard-jump-pills">
+                        <button type="button" class="wizard-jump-pill" data-step="1" onclick="wizardJumpToStep(1)">1. Group</button>
+                        <button type="button" class="wizard-jump-pill" data-step="2" onclick="wizardJumpToStep(2)">2. Days</button>
+                        <button type="button" class="wizard-jump-pill" data-step="3" onclick="wizardJumpToStep(3)">3. Theme</button>
+                        <button type="button" class="wizard-jump-pill" data-step="4" onclick="wizardJumpToStep(4)">4. Food</button>
+                        <button type="button" class="wizard-jump-pill" data-step="5" onclick="wizardJumpToStep(5)">5. Budget</button>
+                        <button type="button" class="wizard-jump-pill" data-step="6" onclick="wizardJumpToStep(6)">6. Transit</button>
+                        <button type="button" class="wizard-jump-pill" data-step="7" onclick="wizardJumpToStep(7)">7. Pickup</button>
+                    </div>
                 </div>
             </div>
 
@@ -402,12 +448,25 @@
 
                 <div id="wizard-place-anchor" class="wizard-place-anchor"></div>
 
-                <!-- Step 1: Group Type -->
+                <!-- Step 1: Exact Travelers & Group Type -->
                 <div id="wizard-step-1" class="wizard-step-pane active">
-                    <h3 class="wizard-question-title">Who is traveling with you?</h3>
-                    <p class="wizard-question-subtitle">Select your travel companions to customize group pace, comfort & sightseeing style.</p>
-                    <div class="wizard-options-grid">
-                        <div class="wizard-option-card" onclick="handleWizardSelect(1, 'groupType', 'single', this)">
+                    <h3 class="wizard-question-title">How many people &amp; who is traveling?</h3>
+                    <p class="wizard-question-subtitle">Set your exact traveler count first so costs, rooms, and sensible group choices match your party.</p>
+
+                    <div class="wizard-traveler-counter-box">
+                        <div class="traveler-counter-text">
+                            <span class="traveler-counter-label">Exact Travelers</span>
+                            <span id="wizard-people-hint" class="traveler-counter-hint">Couple, Friends, or Family options available</span>
+                        </div>
+                        <div class="traveler-stepper-controls">
+                            <button type="button" class="stepper-btn" onclick="changeWizardTravelerCount(-1)" aria-label="Decrease travelers">−</button>
+                            <input type="number" id="wizard-people-input" class="traveler-count-input" min="1" max="20" value="2" onchange="setWizardTravelerCount(this.value)" />
+                            <button type="button" class="stepper-btn" onclick="changeWizardTravelerCount(1)" aria-label="Increase travelers">+</button>
+                        </div>
+                    </div>
+
+                    <div id="wizard-group-options-grid" class="wizard-options-grid">
+                        <div class="wizard-option-card" data-group="single" onclick="handleWizardSelect(1, 'groupType', 'single', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">👤</span>
                                 <span class="wizard-option-check">✓</span>
@@ -416,7 +475,7 @@
                             <span class="wizard-option-badge">1 Traveler</span>
                             <p class="wizard-option-desc">Flexible, self-paced spiritual exploration & photography freedom.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(1, 'groupType', 'couple', this)">
+                        <div class="wizard-option-card" data-group="couple" onclick="handleWizardSelect(1, 'groupType', 'couple', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">💑</span>
                                 <span class="wizard-option-check">✓</span>
@@ -425,24 +484,30 @@
                             <span class="wizard-option-badge">2 Travelers</span>
                             <p class="wizard-option-desc">Scenic riverfront ghats, sunset boat rides & peaceful hillside waterfalls.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(1, 'groupType', 'friends', this)">
+                        <div class="wizard-option-card" data-group="friends" onclick="handleWizardSelect(1, 'groupType', 'friends', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🧑‍🤝‍🧑</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">Friends Squad</div>
-                            <span class="wizard-option-badge">3–4 Travelers</span>
+                            <span class="wizard-option-badge">2+ Travelers</span>
                             <p class="wizard-option-desc">Waterfall treks, ancient fort climbs, road-trips & high-energy fun.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(1, 'groupType', 'family', this)">
+                        <div class="wizard-option-card" data-group="family" onclick="handleWizardSelect(1, 'groupType', 'family', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">👨‍👩‍👧‍👦</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">Family Vacation</div>
-                            <span class="wizard-option-badge">4+ Travelers</span>
+                            <span class="wizard-option-badge">2+ Travelers</span>
                             <p class="wizard-option-desc">Comfort-first temple darshan, clean transport & relaxed itinerary.</p>
                         </div>
+                    </div>
+
+                    <div class="wizard-step-actions-row">
+                        <button type="button" id="wizard-step1-continue" class="wizard-primary-next-btn" onclick="wizardContinueFromStep(1)">
+                            Continue →
+                        </button>
                     </div>
                 </div>
 
@@ -451,23 +516,23 @@
                     <h3 class="wizard-question-title">How many days will you travel?</h3>
                     <p class="wizard-question-subtitle">Select your trip length to build a geographically optimized itinerary.</p>
                     <div class="wizard-options-grid single-col">
-                        <div class="wizard-option-card" onclick="handleWizardSelect(2, 'days', 1, this)">
+                        <div class="wizard-option-card" data-days="1" onclick="handleWizardSelect(2, 'days', 1, this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">⚡</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">1 Day · Flash Excursion</div>
-                            <p class="wizard-option-desc">Express highlights focusing on premier sights in Varanasi or Mirzapur.</p>
+                            <p class="wizard-option-desc">Express day trip (overnight hotel stays kept off by default).</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(2, 'days', 2, this)">
+                        <div class="wizard-option-card" data-days="2" onclick="handleWizardSelect(2, 'days', 2, this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🌿</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">2 Days · Weekend Deep Dive</div>
-                            <p class="wizard-option-desc">Varanasi sacred heritage combined with Mirzapur's Chunar Fort & waterfalls.</p>
+                            <p class="wizard-option-desc">Multi-day circuit with curated lunch stop and Night 1 overnight stay.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(2, 'days', 3, this)">
+                        <div class="wizard-option-card" data-days="3" onclick="handleWizardSelect(2, 'days', 3, this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🌟</span>
                                 <span class="wizard-option-check">✓</span>
@@ -476,22 +541,25 @@
                             <span class="wizard-option-badge">Recommended</span>
                             <p class="wizard-option-desc">The ideal balance: Varanasi + Mirzapur hills + Sonbhadra geological wonders.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(2, 'days', 5, this)">
+                        <div class="wizard-option-card" data-days="5" onclick="handleWizardSelect(2, 'days', 5, this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">✨</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
-                            <div class="wizard-option-title">5 Days · Comprehensive Cultural & Nature Trail</div>
+                            <div class="wizard-option-title">5 Days · Comprehensive Cultural &amp; Nature Trail</div>
                             <p class="wizard-option-desc">Varanasi, Mirzapur, Sonbhadra, and Prayagraj Triveni Sangam.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(2, 'days', 7, this)">
+                        <div class="wizard-option-card" data-days="7" onclick="handleWizardSelect(2, 'days', 7, this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">👑</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">7 Days · Grand Eastern UP Expedition</div>
-                            <p class="wizard-option-desc">The ultimate all-inclusive 4-district journey with all 88+ iconic tourist spots.</p>
+                            <p class="wizard-option-desc">The ultimate all-inclusive 4-district journey across iconic tourist spots.</p>
                         </div>
+                    </div>
+                    <div class="wizard-step-actions-row prefill-only hidden">
+                        <button type="button" class="wizard-primary-next-btn" onclick="wizardContinueFromStep(2)">Keep &amp; Next →</button>
                     </div>
                 </div>
 
@@ -500,31 +568,31 @@
                     <h3 class="wizard-question-title">What experiences excite you most?</h3>
                     <p class="wizard-question-subtitle">Pick the central theme for your sightseeing itinerary.</p>
                     <div class="wizard-options-grid">
-                        <div class="wizard-option-card" onclick="handleWizardSelect(3, 'landscapes', 'waterfalls', this)">
+                        <div class="wizard-option-card" data-theme="waterfalls" onclick="handleWizardSelect(3, 'landscapes', 'waterfalls', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🌊</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
-                            <div class="wizard-option-title">Waterfalls & Nature Cascades</div>
-                            <p class="wizard-option-desc">Windom Falls, Sirsi Dam, Mukha Fall, Khajuri & scenic sandstone streams.</p>
+                            <div class="wizard-option-title">Waterfalls &amp; Nature Cascades</div>
+                            <p class="wizard-option-desc">Windom Falls, Sirsi Dam, Mukha Fall, Khajuri &amp; scenic sandstone streams.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(3, 'landscapes', 'spiritual', this)">
+                        <div class="wizard-option-card" data-theme="spiritual" onclick="handleWizardSelect(3, 'landscapes', 'spiritual', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🛕</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
-                            <div class="wizard-option-title">Sacred Ghats & Ganga Aarti</div>
-                            <p class="wizard-option-desc">Kashi Vishwanath Jyotirlinga, Dashashwamedh Aarti & Maa Vindhyavasini.</p>
+                            <div class="wizard-option-title">Sacred Ghats &amp; Ganga Aarti</div>
+                            <p class="wizard-option-desc">Kashi Vishwanath Jyotirlinga, Dashashwamedh Aarti &amp; Maa Vindhyavasini.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(3, 'landscapes', 'forts', this)">
+                        <div class="wizard-option-card" data-theme="forts" onclick="handleWizardSelect(3, 'landscapes', 'forts', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🏰</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">Ancient Hilltop Forts</div>
-                            <p class="wizard-option-desc">Chunar Fort river battlements, Vijaygarh Fort & Ramnagar museum.</p>
+                            <p class="wizard-option-desc">Chunar Fort river battlements, Vijaygarh Fort &amp; Ramnagar museum.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(3, 'landscapes', 'all', this)">
+                        <div class="wizard-option-card" data-theme="all" onclick="handleWizardSelect(3, 'landscapes', 'all', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🌿</span>
                                 <span class="wizard-option-check">✓</span>
@@ -534,89 +602,148 @@
                             <p class="wizard-option-desc">A curated daily balance of sacred darshan, waterfalls, forts and local heritage.</p>
                         </div>
                     </div>
+                    <div class="wizard-step-actions-row prefill-only hidden">
+                        <button type="button" class="wizard-primary-next-btn" onclick="wizardContinueFromStep(3)">Keep &amp; Next →</button>
+                    </div>
                 </div>
 
-                <!-- Step 4: Budget Style -->
+                <!-- Step 4: Optional Food Preference -->
                 <div id="wizard-step-4" class="wizard-step-pane">
+                    <h3 class="wizard-question-title">Any food preference for lunch stops? <span class="optional-tag">(Optional)</span></h3>
+                    <p class="wizard-question-subtitle">Used to rank Varanasi, Mirzapur &amp; Sonbhadra lunch stops along your route. Defaults to Any.</p>
+                    <div class="wizard-options-grid">
+                        <div class="wizard-option-card selected" data-food="Any" onclick="handleWizardSelect(4, 'foodPreference', 'Any', this)">
+                            <div class="wizard-option-icon-row">
+                                <span class="wizard-option-icon">🍽️</span>
+                                <span class="wizard-option-check">✓</span>
+                            </div>
+                            <div class="wizard-option-title">Any Food Preference</div>
+                            <span class="wizard-option-badge">Default · All Kitchens</span>
+                            <p class="wizard-option-desc">Show the best nearby Pure Veg, Local Flavors, or Non-Veg stops open at lunch.</p>
+                        </div>
+                        <div class="wizard-option-card" data-food="Pure Veg" onclick="handleWizardSelect(4, 'foodPreference', 'Pure Veg', this)">
+                            <div class="wizard-option-icon-row">
+                                <span class="wizard-option-icon">🥗</span>
+                                <span class="wizard-option-check">✓</span>
+                            </div>
+                            <div class="wizard-option-title">Pure Veg</div>
+                            <span class="wizard-option-badge">Satvik &amp; Veg Thalis</span>
+                            <p class="wizard-option-desc">Vegetarian kitchens, Banarasi Kachori-Sabzi, Tamatar Chaat &amp; Baati Chokha.</p>
+                        </div>
+                        <div class="wizard-option-card" data-food="Jain" onclick="handleWizardSelect(4, 'foodPreference', 'Jain', this)">
+                            <div class="wizard-option-icon-row">
+                                <span class="wizard-option-icon">🌿</span>
+                                <span class="wizard-option-check">✓</span>
+                            </div>
+                            <div class="wizard-option-title">Jain</div>
+                            <span class="wizard-option-badge">No Onion-Garlic</span>
+                            <p class="wizard-option-desc">Prioritize Jain dining where listed; prompts fallback options if none match.</p>
+                        </div>
+                        <div class="wizard-option-card" data-food="Non-Veg" onclick="handleWizardSelect(4, 'foodPreference', 'Non-Veg', this)">
+                            <div class="wizard-option-icon-row">
+                                <span class="wizard-option-icon">🍗</span>
+                                <span class="wizard-option-check">✓</span>
+                            </div>
+                            <div class="wizard-option-title">Non-Veg</div>
+                            <span class="wizard-option-badge">Full Dining Options</span>
+                            <p class="wizard-option-desc">Prioritize restaurants serving non-vegetarian dishes alongside regional plates.</p>
+                        </div>
+                    </div>
+                    <div class="wizard-step-actions-row">
+                        <button type="button" class="wizard-secondary-skip-btn" onclick="wizardContinueFromStep(4)">Skip / Keep Current →</button>
+                    </div>
+                </div>
+
+                <!-- Step 5: Budget Preference -->
+                <div id="wizard-step-5" class="wizard-step-pane">
+                    <span class="wizard-step-tag">Budget preference</span>
                     <h3 class="wizard-question-title">What is your preferred budget style?</h3>
-                    <p class="wizard-question-subtitle">Tailored for tourist entry passes, transport, and activity style.</p>
+                    <p id="wizard-budget-subtitle" class="wizard-question-subtitle">Choose a planning style to guide hotel and dining tiers. Calculated trip estimates appear after stop selection.</p>
                     <div class="wizard-options-grid single-col">
-                        <div class="wizard-option-card" onclick="handleWizardSelect(4, 'budget', 'budget', this)">
+                        <div class="wizard-option-card" data-budget="budget" onclick="handleWizardSelect(5, 'budget', 'budget', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🪙</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
-                            <div class="wizard-option-title">Budget-Friendly · ₹1,000 – ₹2,200 / day</div>
-                            <p class="wizard-option-desc">Shared transit, free public ghats, pocket-friendly entry passes & authentic sights.</p>
+                            <div class="wizard-option-title">Budget-Friendly · Planning range: ₹1,000 – ₹2,200 <small class="rate-scope-tag">per person / day</small></div>
+                            <span id="wizard-budget-group-budget" class="wizard-option-badge">Planning guide only · Calculated trip estimate appears after stop selection</span>
+                            <p class="wizard-option-desc">Shared or value transit, pocket-friendly dining, budget guesthouses &amp; authentic sights.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(4, 'budget', 'moderate', this)">
+                        <div class="wizard-option-card" data-budget="moderate" onclick="handleWizardSelect(5, 'budget', 'moderate', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🌟</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
-                            <div class="wizard-option-title">Standard & Comfortable · ₹2,500 – ₹4,800 / day</div>
-                            <span class="wizard-option-badge">Popular Choice</span>
-                            <p class="wizard-option-desc">Dedicated AC cab with chauffeur, guided attraction tours & all tourist entry permits.</p>
+                            <div class="wizard-option-title">Standard &amp; Comfortable · Planning range: ₹2,500 – ₹4,800 <small class="rate-scope-tag">per person / day</small></div>
+                            <span id="wizard-budget-group-moderate" class="wizard-option-badge">Planning guide only · Calculated trip estimate appears after stop selection</span>
+                            <p class="wizard-option-desc">Dedicated AC cab, comfort 3-star hotels, sit-down regional dining &amp; entry passes.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(4, 'budget', 'luxury', this)">
+                        <div class="wizard-option-card" data-budget="luxury" onclick="handleWizardSelect(5, 'budget', 'luxury', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">👑</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
-                            <div class="wizard-option-title">Premium & Luxury · ₹5,500+ / day</div>
-                            <p class="wizard-option-desc">VIP temple darshan passes, private luxury river cruises & private heritage guide.</p>
+                            <div class="wizard-option-title">Premium &amp; Luxury · Planning range: ₹5,500+ <small class="rate-scope-tag">per person / day</small></div>
+                            <span id="wizard-budget-group-luxury" class="wizard-option-badge">Planning guide only · Calculated trip estimate appears after stop selection</span>
+                            <p class="wizard-option-desc">VIP corridor access, heritage resorts/eco-camps, private boats &amp; chauffeur comfort.</p>
                         </div>
+                    </div>
+                    <div class="wizard-step-actions-row prefill-only hidden">
+                        <button type="button" class="wizard-primary-next-btn" onclick="wizardContinueFromStep(5)">Keep &amp; Next →</button>
                     </div>
                 </div>
 
-                <!-- Step 5: Transit Mode -->
-                <div id="wizard-step-5" class="wizard-step-pane">
+                <!-- Step 6: Transit Mode -->
+                <div id="wizard-step-6" class="wizard-step-pane">
                     <h3 class="wizard-question-title">How would you like to travel?</h3>
                     <p class="wizard-question-subtitle">Choose your transit mode between hills, ghats, and monuments.</p>
                     <div class="wizard-options-grid single-col">
-                        <div class="wizard-option-card" onclick="handleWizardSelect(5, 'transport', 'cab', this)">
+                        <div class="wizard-option-card" data-transport="cab" onclick="handleWizardSelect(6, 'transport', 'cab', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🚗</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">Private AC Cab / Chauffeur</div>
-                            <span class="wizard-option-badge">Best for Waterfalls & Forts</span>
-                            <p class="wizard-option-desc">Dedicated vehicle with pickup & drop directly at all waterfall trails and temples.</p>
+                            <span class="wizard-option-badge">Best for Waterfalls &amp; Forts</span>
+                            <p class="wizard-option-desc">Dedicated vehicle with pickup &amp; drop directly at all waterfall trails and temples.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(5, 'transport', 'train', this)">
+                        <div class="wizard-option-card" data-transport="train" onclick="handleWizardSelect(6, 'transport', 'train', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🚆</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">Train / Rail Network</div>
-                            <p class="wizard-option-desc">Comfortable express train connections linking Varanasi, Mirzapur & Prayagraj stations.</p>
+                            <p class="wizard-option-desc">Comfortable express train connections linking Varanasi, Mirzapur &amp; Prayagraj stations.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(5, 'transport', 'bus', this)">
+                        <div class="wizard-option-card" data-transport="bus" onclick="handleWizardSelect(6, 'transport', 'bus', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">🚌</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
-                            <div class="wizard-option-title">Bus & Shared Local Transit</div>
+                            <div class="wizard-option-title">Bus &amp; Shared Local Transit</div>
                             <p class="wizard-option-desc">Economical intercity buses and local shared autos for backpacker-style travel.</p>
                         </div>
                     </div>
+                    <div class="wizard-step-actions-row prefill-only hidden">
+                        <button type="button" class="wizard-primary-next-btn" onclick="wizardContinueFromStep(6)">Keep &amp; Next →</button>
+                    </div>
                 </div>
 
-                <!-- Step 6: Pickup City -->
-                <div id="wizard-step-6" class="wizard-step-pane">
+                <!-- Step 7: Pickup City -->
+                <div id="wizard-step-7" class="wizard-step-pane">
                     <h3 class="wizard-question-title">Where should your journey start?</h3>
                     <p class="wizard-question-subtitle">Select your pickup or arrival hub to order the circuit geographically.</p>
                     <div class="wizard-options-grid">
-                        <div class="wizard-option-card" onclick="handleWizardSelect(6, 'pickupLocation', 'Varanasi', this)">
+                        <div class="wizard-option-card" data-pickup="Varanasi" onclick="handleWizardSelect(7, 'pickupLocation', 'Varanasi', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">📍</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">Varanasi</div>
                             <span class="wizard-option-badge">VNS Airport / Cantt</span>
-                            <p class="wizard-option-desc">Ideal entry point with international flights & high-speed train connectivity.</p>
+                            <p class="wizard-option-desc">Ideal entry point with international flights &amp; high-speed train connectivity.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(6, 'pickupLocation', 'Prayagraj (Allahabad)', this)">
+                        <div class="wizard-option-card" data-pickup="Prayagraj (Allahabad)" onclick="handleWizardSelect(7, 'pickupLocation', 'Prayagraj (Allahabad)', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">📍</span>
                                 <span class="wizard-option-check">✓</span>
@@ -625,16 +752,16 @@
                             <span class="wizard-option-badge">Sangam Junction</span>
                             <p class="wizard-option-desc">Start at the holy confluence and head east through Mirzapur to Varanasi.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(6, 'pickupLocation', 'Mirzapur', this)">
+                        <div class="wizard-option-card" data-pickup="Mirzapur" onclick="handleWizardSelect(7, 'pickupLocation', 'Mirzapur', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">📍</span>
                                 <span class="wizard-option-check">✓</span>
                             </div>
                             <div class="wizard-option-title">Mirzapur</div>
                             <span class="wizard-option-badge">Vindhyachal</span>
-                            <p class="wizard-option-desc">Start right at the foot of the Vindhya range, waterfalls & Chunar Fort.</p>
+                            <p class="wizard-option-desc">Start right at the foot of the Vindhya range, waterfalls &amp; Chunar Fort.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(6, 'pickupLocation', 'Sonbhadra', this)">
+                        <div class="wizard-option-card" data-pickup="Sonbhadra" onclick="handleWizardSelect(7, 'pickupLocation', 'Sonbhadra', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">📍</span>
                                 <span class="wizard-option-check">✓</span>
@@ -643,7 +770,7 @@
                             <span class="wizard-option-badge">Robertsganj</span>
                             <p class="wizard-option-desc">Begin in the lush southern eco-tourism and ancient fossil heartland.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(6, 'pickupLocation', 'Lucknow', this)">
+                        <div class="wizard-option-card" data-pickup="Lucknow" onclick="handleWizardSelect(7, 'pickupLocation', 'Lucknow', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">📍</span>
                                 <span class="wizard-option-check">✓</span>
@@ -652,7 +779,7 @@
                             <span class="wizard-option-badge">State Capital</span>
                             <p class="wizard-option-desc">Explore Bara Imambara, Rumi Darwaza &amp; connect across UP.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(6, 'pickupLocation', 'Ayodhya', this)">
+                        <div class="wizard-option-card" data-pickup="Ayodhya" onclick="handleWizardSelect(7, 'pickupLocation', 'Ayodhya', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">📍</span>
                                 <span class="wizard-option-check">✓</span>
@@ -661,7 +788,7 @@
                             <span class="wizard-option-badge">Shri Ram Dham</span>
                             <p class="wizard-option-desc">Begin at Shree Ram Janmabhoomi, Hanuman Garhi &amp; Saryu Ghat.</p>
                         </div>
-                        <div class="wizard-option-card" onclick="handleWizardSelect(6, 'pickupLocation', 'Mathura', this)">
+                        <div class="wizard-option-card" data-pickup="Mathura" onclick="handleWizardSelect(7, 'pickupLocation', 'Mathura', this)">
                             <div class="wizard-option-icon-row">
                                 <span class="wizard-option-icon">📍</span>
                                 <span class="wizard-option-check">✓</span>
@@ -670,6 +797,9 @@
                             <span class="wizard-option-badge">Braj &amp; Vrindavan</span>
                             <p class="wizard-option-desc">Start across Krishna Janmasthan, Prem Mandir &amp; Yamuna ghats.</p>
                         </div>
+                    </div>
+                    <div class="wizard-step-actions-row prefill-only hidden">
+                        <button type="button" class="wizard-primary-next-btn" onclick="wizardContinueFromStep(7)">Regenerate Itinerary →</button>
                     </div>
                 </div>
 
