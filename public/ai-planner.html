@@ -110,6 +110,69 @@
             box-shadow: 0 0 0 3px rgba(232, 154, 93, 0.18);
         }
 
+        .ai-autocomplete-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .ai-autocomplete-wrap .ai-input {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .ai-autocomplete-list {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            z-index: 60;
+            margin: 0;
+            padding: 6px;
+            list-style: none;
+            background: #1B211C;
+            border: 1px solid rgba(232, 154, 93, 0.38);
+            border-radius: 14px;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+            max-height: 270px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .ai-autocomplete-list.visible {
+            display: block;
+        }
+
+        .ai-autocomplete-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .ai-autocomplete-item:hover,
+        .ai-autocomplete-item.is-active {
+            background: rgba(232, 154, 93, 0.16);
+            border-left-color: #E89A5D;
+        }
+
+        .ai-autocomplete-city {
+            color: #FDFCF8;
+            font-weight: 600;
+            font-size: 0.93rem;
+        }
+
+        .ai-autocomplete-state {
+            color: #C6A969;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-align: right;
+        }
+
         .ai-pills-section {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -501,6 +564,143 @@
             line-height: 1.6;
         }
 
+        .day-places-section {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .day-places-heading {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #E89A5D;
+            margin: 0 0 10px 0;
+        }
+
+        .day-places-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .day-place-card {
+            background: #141915;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .day-place-card:hover {
+            border-color: rgba(232, 154, 93, 0.45);
+            transform: translateY(-2px);
+        }
+
+        .day-place-image {
+            width: 100%;
+            height: 145px;
+            overflow: hidden;
+            background: #111512;
+        }
+
+        .day-place-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .day-place-body {
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .day-place-title {
+            margin: 0;
+            font-size: 1rem;
+            color: #FDFCF8;
+            font-weight: 700;
+        }
+
+        .day-place-area {
+            font-size: 0.8rem;
+            color: #E89A5D;
+            font-weight: 600;
+        }
+
+        .day-place-desc {
+            margin: 0 0 6px 0;
+            font-size: 0.84rem;
+            color: #D2DDD3;
+            line-height: 1.45;
+            flex: 1;
+        }
+
+        .day-restaurant-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            text-decoration: none;
+            margin-top: 14px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(232, 154, 93, 0.14), rgba(198, 169, 105, 0.08));
+            border: 1px solid rgba(232, 154, 93, 0.35);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .day-restaurant-card:hover {
+            border-color: #E89A5D;
+            transform: translateY(-2px);
+        }
+
+        .day-restaurant-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .day-restaurant-badge {
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #C6A969;
+        }
+
+        .day-restaurant-name {
+            margin: 0;
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #FDFCF8;
+        }
+
+        .day-restaurant-meta {
+            margin: 0;
+            font-size: 0.86rem;
+            color: #D2DDD3;
+        }
+
+        .day-restaurant-cta {
+            background: rgba(232, 154, 93, 0.22);
+            color: #FFD166;
+            border: 1px solid rgba(232, 154, 93, 0.45);
+            border-radius: 20px;
+            padding: 7px 14px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
         @media (max-width: 640px) {
             .ai-hero-shell {
                 padding: 26px 18px;
@@ -558,49 +758,40 @@
                 <div class="ai-form-grid">
                     <div class="ai-field">
                         <label for="starting-city">Starting City</label>
-                        <input
-                            type="text"
-                            id="starting-city"
-                            name="startingCity"
-                            class="ai-input"
-                            list="starting-city-options"
-                            placeholder="e.g., Delhi, Varanasi"
-                            value="Delhi"
-                            required
-                        >
-                        <datalist id="starting-city-options">
-                            <option value="Delhi"></option>
-                            <option value="Varanasi"></option>
-                            <option value="Lucknow"></option>
-                            <option value="Prayagraj"></option>
-                            <option value="Agra"></option>
-                            <option value="Jaipur"></option>
-                            <option value="Mumbai"></option>
-                        </datalist>
+                        <div class="ai-autocomplete-wrap" id="starting-city-wrap">
+                            <input
+                                type="text"
+                                id="starting-city"
+                                name="startingCity"
+                                class="ai-input"
+                                placeholder="e.g., Delhi, Varanasi"
+                                value="Delhi"
+                                autocomplete="off"
+                                aria-autocomplete="list"
+                                aria-controls="starting-city-suggestions"
+                                required
+                            >
+                            <ul id="starting-city-suggestions" class="ai-autocomplete-list" role="listbox" aria-label="Starting city suggestions"></ul>
+                        </div>
                     </div>
 
                     <div class="ai-field">
                         <label for="destination">Destination</label>
-                        <input
-                            type="text"
-                            id="destination"
-                            name="destination"
-                            class="ai-input"
-                            list="destination-options"
-                            placeholder="e.g., Manali, Agra, Varanasi"
-                            value="Varanasi"
-                            required
-                        >
-                        <datalist id="destination-options">
-                            <option value="Varanasi"></option>
-                            <option value="Agra"></option>
-                            <option value="Manali"></option>
-                            <option value="Ayodhya"></option>
-                            <option value="Mirzapur"></option>
-                            <option value="Sonbhadra"></option>
-                            <option value="Lucknow"></option>
-                            <option value="Rishikesh"></option>
-                        </datalist>
+                        <div class="ai-autocomplete-wrap" id="destination-wrap">
+                            <input
+                                type="text"
+                                id="destination"
+                                name="destination"
+                                class="ai-input"
+                                placeholder="e.g., Manali, Goa, Agra, Varanasi"
+                                value="Varanasi"
+                                autocomplete="off"
+                                aria-autocomplete="list"
+                                aria-controls="destination-suggestions"
+                                required
+                            >
+                            <ul id="destination-suggestions" class="ai-autocomplete-list" role="listbox" aria-label="Destination suggestions"></ul>
+                        </div>
                     </div>
 
                     <div class="ai-field">
@@ -720,7 +911,7 @@
                 <div class="transport-grid" id="transport-grid"></div>
             </section>
 
-            <!-- 4. Day-by-Day Itinerary -->
+            <!-- 4. Day-by-Day Itinerary (includes Day Places & Clickable Restaurant Spots) -->
             <section class="ai-panel" id="itinerary-days-container">
                 <div class="ai-panel-header">
                     <h2>🗓️ Day-by-Day Itinerary</h2>
@@ -729,13 +920,16 @@
                 <div class="itinerary-timeline" id="itinerary-timeline"></div>
             </section>
 
-            <!-- 5. Recommended Real Places & Hotels -->
-            <section class="ai-panel" id="real-places-container">
-                <div class="ai-panel-header">
-                    <h2>📍 Recommended Real Places &amp; Hotels</h2>
-                    <span class="ai-gold-badge" id="real-places-badge">Supabase Verified</span>
-                </div>
-                <div class="place-cards-grid" id="real-places-grid"></div>
+            <!-- 5. Dedicated Hotels & Restaurants Explorer CTA -->
+            <section class="ai-panel" id="stays-food-cta-section" style="text-align: center; background: radial-gradient(circle at top right, rgba(232, 154, 93, 0.16), #232A24 70%); border: 1px solid rgba(232, 154, 93, 0.38);">
+                <div class="ai-hero-tag" style="margin-bottom: 10px;">Verified Stays &amp; Local Dining</div>
+                <h2 id="stays-food-cta-heading" style="margin: 0 0 10px 0; color: #FDFCF8; font-size: 1.45rem;">Looking for Real Stays &amp; Cafes?</h2>
+                <p id="stays-food-cta-desc" style="color: #B4C2B7; max-width: 620px; margin: 0 auto 20px auto; line-height: 1.6;">
+                    Browse curated Hotels &amp; Stays and Restaurants &amp; Cafes with real photos, Google ratings, addresses, and direct Google Maps links.
+                </p>
+                <a id="stays-food-cta-link" href="stays-food.html?city=Varanasi" class="ai-submit-btn" style="display: inline-block; text-decoration: none;">
+                    View Real Hotels &amp; Restaurants in Varanasi →
+                </a>
             </section>
         </div>
     </div>
@@ -786,14 +980,41 @@
 
     <script>
         (function () {
-            const FALLBACK_IMAGES = {
-                sacred_places: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80',
-                heritage_places: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80',
-                waterfalls_mountains: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=900&q=80',
-                parks_malls: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=900&q=80',
-                tourist_place: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80',
-                hotel: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
-                restaurant: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80'
+            const FALLBACK_IMAGE_POOLS = {
+                sacred_places: [
+                    'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1582510003544-4d00b7f74220?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1609766857041-ed402ea8069a?auto=format&fit=crop&w=900&q=80'
+                ],
+                heritage_places: [
+                    'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=900&q=80'
+                ],
+                waterfalls_mountains: [
+                    'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=900&q=80'
+                ],
+                parks_malls: [
+                    'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1519331379826-f10be5486c6f?auto=format&fit=crop&w=900&q=80'
+                ],
+                tourist_place: [
+                    'https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=900&q=80'
+                ],
+                hotel: [
+                    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=900&q=80'
+                ],
+                restaurant: [
+                    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=80'
+                ]
             };
 
             let selectedGroupType = 'Friends';
@@ -813,17 +1034,18 @@
                 return `₹${Math.round(n).toLocaleString('en-IN')}`;
             }
 
-            function getFallbackUrl(place) {
-                if (place && place.category && FALLBACK_IMAGES[place.category]) {
-                    return FALLBACK_IMAGES[place.category];
-                }
-                if (place && place.place_type && FALLBACK_IMAGES[place.place_type]) {
-                    return FALLBACK_IMAGES[place.place_type];
-                }
-                return FALLBACK_IMAGES.tourist_place;
+            function getFallbackUrl(place, index = 0) {
+                const pool =
+                    (place && place.category && FALLBACK_IMAGE_POOLS[place.category]) ||
+                    (place && place.place_type && FALLBACK_IMAGE_POOLS[place.place_type]) ||
+                    FALLBACK_IMAGE_POOLS.tourist_place;
+                return pool[Math.abs(index) % pool.length];
             }
 
             function getGoogleMapUrl(place, destination) {
+                if (place && typeof place.google_maps_url === 'string' && place.google_maps_url.trim()) {
+                    return place.google_maps_url.trim();
+                }
                 const lat = Number(place.latitude);
                 const lon = Number(place.longitude);
                 if (
@@ -836,7 +1058,7 @@
                 ) {
                     return `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}`;
                 }
-                const query = [place.name, place.address || place.district || destination, 'India'].filter(Boolean).join(', ');
+                const query = [place.name, place.district || destination].filter(Boolean).join(' ');
                 return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
             }
 
@@ -1024,13 +1246,15 @@
                 });
             }
 
-            function renderItineraryDays(itinerary) {
+            function renderItineraryDays(itinerary, destination) {
                 const days = itinerary && Array.isArray(itinerary.days) ? itinerary.days : [];
                 document.getElementById('itinerary-days-badge').textContent =
                     `${days.length} Day${days.length === 1 ? '' : 's'}`;
 
                 const timeline = document.getElementById('itinerary-timeline');
                 timeline.innerHTML = '';
+
+                let globalPlaceIdx = 0;
 
                 days.forEach((d, index) => {
                     const dayCard = document.createElement('article');
@@ -1054,7 +1278,6 @@
                         { label: '☀️ Morning', value: d.morning },
                         { label: '🏛️ Afternoon', value: d.afternoon },
                         { label: '🌅 Evening', value: d.evening },
-                        { label: '🍽️ Food Spot', value: d.foodSpot },
                         { label: '🏨 Stay Tip', value: d.stayTip }
                     ];
 
@@ -1073,113 +1296,141 @@
                     });
 
                     dayCard.appendChild(slotsGrid);
+
+                    // Places Visited on This Day (Real Photo + Area + Google Maps button)
+                    const dayPlaces = Array.isArray(d.places) ? d.places : [];
+                    if (dayPlaces.length > 0) {
+                        const placesSection = document.createElement('div');
+                        placesSection.className = 'day-places-section';
+
+                        const placesHeading = document.createElement('h4');
+                        placesHeading.className = 'day-places-heading';
+                        placesHeading.textContent = `📍 Places Included on Day ${d.day || index + 1}`;
+                        placesSection.appendChild(placesHeading);
+
+                        const placesGrid = document.createElement('div');
+                        placesGrid.className = 'day-places-grid';
+
+                        dayPlaces.forEach((place) => {
+                            const card = document.createElement('div');
+                            card.className = 'day-place-card';
+
+                            const imgWrap = document.createElement('div');
+                            imgWrap.className = 'day-place-image';
+
+                            const fallbackUrl = getFallbackUrl(place, globalPlaceIdx);
+                            globalPlaceIdx += 1;
+
+                            const img = document.createElement('img');
+                            img.loading = 'lazy';
+                            img.setAttribute('loading', 'lazy');
+                            img.referrerPolicy = 'no-referrer';
+                            img.setAttribute('referrerpolicy', 'no-referrer');
+                            img.alt = place.name || destination;
+                            img.setAttribute('onerror', `this.onerror=null;this.src='${fallbackUrl}';`);
+                            img.src =
+                                place.image_url && String(place.image_url).trim()
+                                    ? String(place.image_url).trim()
+                                    : fallbackUrl;
+                            imgWrap.appendChild(img);
+                            card.appendChild(imgWrap);
+
+                            const body = document.createElement('div');
+                            body.className = 'day-place-body';
+
+                            const pTitle = document.createElement('h5');
+                            pTitle.className = 'day-place-title';
+                            pTitle.textContent = place.name || 'Scenic Stop';
+                            body.appendChild(pTitle);
+
+                            const pArea = document.createElement('div');
+                            pArea.className = 'day-place-area';
+                            pArea.textContent = `📍 ${place.area || destination}`;
+                            body.appendChild(pArea);
+
+                            if (place.description) {
+                                const pDesc = document.createElement('p');
+                                pDesc.className = 'day-place-desc';
+                                pDesc.textContent = place.description;
+                                body.appendChild(pDesc);
+                            }
+
+                            const mapBtn = document.createElement('a');
+                            mapBtn.className = 'card-action-btn card-btn-map';
+                            mapBtn.href = getGoogleMapUrl(place, destination);
+                            mapBtn.target = '_blank';
+                            mapBtn.rel = 'noopener noreferrer';
+                            mapBtn.textContent = '📍 Open in Google Maps';
+                            body.appendChild(mapBtn);
+
+                            card.appendChild(body);
+                            placesGrid.appendChild(card);
+                        });
+
+                        placesSection.appendChild(placesGrid);
+                        dayCard.appendChild(placesSection);
+                    }
+
+                    // Clickable Restaurant Spotlight for This Day
+                    const rest = d.restaurant && typeof d.restaurant === 'object' ? d.restaurant : null;
+                    if (rest && rest.name) {
+                        const restCard = document.createElement('a');
+                        restCard.className = 'day-restaurant-card';
+                        restCard.href = getGoogleMapUrl({
+                            name: rest.name,
+                            district: destination,
+                            google_maps_url: rest.google_maps_url
+                        }, destination);
+                        restCard.target = '_blank';
+                        restCard.rel = 'noopener noreferrer';
+
+                        const infoCol = document.createElement('div');
+                        infoCol.className = 'day-restaurant-info';
+
+                        const rBadge = document.createElement('span');
+                        rBadge.className = 'day-restaurant-badge';
+                        rBadge.textContent = `🍽️ Day ${d.day || index + 1} Food Spot`;
+                        infoCol.appendChild(rBadge);
+
+                        const rName = document.createElement('h5');
+                        rName.className = 'day-restaurant-name';
+                        rName.textContent = rest.name;
+                        infoCol.appendChild(rName);
+
+                        const metaParts = [];
+                        if (rest.dish) metaParts.push(`Must try: ${rest.dish}`);
+                        if (rest.pricePerPerson) metaParts.push(`~${formatINR(rest.pricePerPerson)}/person`);
+                        if (rest.area) metaParts.push(`📍 ${rest.area}`);
+
+                        const rMeta = document.createElement('p');
+                        rMeta.className = 'day-restaurant-meta';
+                        rMeta.textContent = metaParts.join(' • ') || (d.foodSpot || 'Popular local eatery');
+                        infoCol.appendChild(rMeta);
+
+                        const rCta = document.createElement('span');
+                        rCta.className = 'day-restaurant-cta';
+                        rCta.textContent = '📍 Open in Google Maps →';
+
+                        restCard.appendChild(infoCol);
+                        restCard.appendChild(rCta);
+                        dayCard.appendChild(restCard);
+                    }
+
                     timeline.appendChild(dayCard);
                 });
             }
 
-            function renderRealPlaces(realPlaces, destination) {
-                const grid = document.getElementById('real-places-grid');
-                grid.innerHTML = '';
-
-                const list = Array.isArray(realPlaces) ? realPlaces : [];
-                document.getElementById('real-places-badge').textContent =
-                    list.length > 0 ? `${list.length} Saved in Supabase` : 'AI Suggested';
-
-                if (list.length === 0) {
-                    const p = document.createElement('p');
-                    p.className = 'real-places-empty';
-                    p.style.gridColumn = '1 / -1';
-                    p.textContent =
-                        `No pre-cached Supabase places were stored yet for ${destination}. The day-by-day itinerary above is tailored live for your trip.`;
-                    grid.appendChild(p);
-                    return;
+            function updateStaysFoodCta(destination) {
+                const cleanDest = String(destination || 'Varanasi').trim() || 'Varanasi';
+                const linkEl = document.getElementById('stays-food-cta-link');
+                const headingEl = document.getElementById('stays-food-cta-heading');
+                if (linkEl) {
+                    linkEl.href = `stays-food.html?city=${encodeURIComponent(cleanDest)}`;
+                    linkEl.textContent = `View Real Hotels & Restaurants in ${cleanDest} →`;
                 }
-
-                const typeLabels = {
-                    tourist_place: 'Tourist Place',
-                    hotel: 'Hotel',
-                    restaurant: 'Restaurant'
-                };
-
-                list.forEach((place) => {
-                    const card = document.createElement('article');
-                    card.className = 'place-card';
-
-                    const imageWrap = document.createElement('div');
-                    imageWrap.className = 'place-card-image';
-
-                    const fallbackUrl = getFallbackUrl(place);
-                    const img = document.createElement('img');
-                    img.loading = 'lazy';
-                    img.alt = place.name || destination;
-                    img.setAttribute('onerror', `this.onerror=null;this.src='${fallbackUrl}';`);
-                    img.src =
-                        place.image_url && String(place.image_url).trim()
-                            ? String(place.image_url).trim()
-                            : fallbackUrl;
-                    imageWrap.appendChild(img);
-                    card.appendChild(imageWrap);
-
-                    const body = document.createElement('div');
-                    body.style.padding = '16px 18px 8px 18px';
-                    body.style.display = 'flex';
-                    body.style.flexDirection = 'column';
-                    body.style.gap = '6px';
-
-                    const topRow = document.createElement('div');
-                    topRow.style.display = 'flex';
-                    topRow.style.justifyContent = 'space-between';
-                    topRow.style.alignItems = 'flex-start';
-                    topRow.style.gap = '10px';
-
-                    const nameEl = document.createElement('h3');
-                    nameEl.style.margin = '0';
-                    nameEl.style.fontSize = '1.12rem';
-                    nameEl.style.color = '#FDFCF8';
-                    nameEl.textContent = place.name || 'Place';
-                    topRow.appendChild(nameEl);
-
-                    if (place.rating) {
-                        const ratingBadge = document.createElement('span');
-                        ratingBadge.className = 'ai-gold-badge';
-                        ratingBadge.textContent = place.rating_count
-                            ? `⭐ ${Number(place.rating).toFixed(1)} (${Number(place.rating_count).toLocaleString()})`
-                            : `⭐ ${Number(place.rating).toFixed(1)}`;
-                        topRow.appendChild(ratingBadge);
-                    }
-                    body.appendChild(topRow);
-
-                    const typeTag = document.createElement('div');
-                    typeTag.style.fontSize = '0.84rem';
-                    typeTag.style.color = '#E89A5D';
-                    typeTag.style.fontWeight = '600';
-                    typeTag.textContent = `${typeLabels[place.place_type] || 'Place'} • ${place.area || destination}`;
-                    body.appendChild(typeTag);
-
-                    if (place.address) {
-                        const addr = document.createElement('p');
-                        addr.style.margin = '0';
-                        addr.style.fontSize = '0.84rem';
-                        addr.style.color = '#A0AFA5';
-                        addr.textContent = place.address;
-                        body.appendChild(addr);
-                    }
-
-                    card.appendChild(body);
-
-                    const actionsBar = document.createElement('div');
-                    actionsBar.className = 'place-card-actions';
-                    const mapLink = document.createElement('a');
-                    mapLink.className = 'card-action-btn card-btn-map';
-                    mapLink.href = getGoogleMapUrl(place, destination);
-                    mapLink.target = '_blank';
-                    mapLink.rel = 'noopener noreferrer';
-                    mapLink.textContent = '📍 Google Map';
-                    actionsBar.appendChild(mapLink);
-
-                    card.appendChild(actionsBar);
-                    grid.appendChild(card);
-                });
+                if (headingEl) {
+                    headingEl.textContent = `Explore Stays & Dining in ${cleanDest}`;
+                }
             }
 
             async function handleSubmit(e) {
@@ -1217,7 +1468,12 @@
 
                     const payload = await res.json().catch(() => ({}));
                     if (!res.ok) {
-                        showErrorState(payload.error || `Server returned status ${res.status}`);
+                        const baseErr = payload.error || `Server returned status ${res.status}`;
+                        const fullErr =
+                            payload.details && !String(baseErr).includes(String(payload.details))
+                                ? `${baseErr}: ${payload.details}`
+                                : baseErr;
+                        showErrorState(fullErr);
                         return;
                     }
 
@@ -1225,8 +1481,8 @@
                     renderWeatherSection(payload.weather, payload.itinerary, destination);
                     renderBudgetSection(payload.itinerary, people, budgetPerPerson);
                     renderTransportSection(payload.itinerary, startingCity, destination);
-                    renderItineraryDays(payload.itinerary);
-                    renderRealPlaces(payload.realPlaces, destination);
+                    renderItineraryDays(payload.itinerary, destination);
+                    updateStaysFoodCta(destination);
 
                     document.getElementById('ai-results-section').classList.add('visible');
                 } catch (err) {
@@ -1237,7 +1493,299 @@
                 }
             }
 
+            const INDIAN_CITIES = [
+                { name: 'Delhi', state: 'Delhi NCR' },
+                { name: 'New Delhi', state: 'Delhi NCR' },
+                { name: 'Mumbai', state: 'Maharashtra' },
+                { name: 'Varanasi', state: 'Uttar Pradesh' },
+                { name: 'Agra', state: 'Uttar Pradesh' },
+                { name: 'Manali', state: 'Himachal Pradesh' },
+                { name: 'Shimla', state: 'Himachal Pradesh' },
+                { name: 'Goa', state: 'Goa' },
+                { name: 'Jaipur', state: 'Rajasthan' },
+                { name: 'Udaipur', state: 'Rajasthan' },
+                { name: 'Rishikesh', state: 'Uttarakhand' },
+                { name: 'Ayodhya', state: 'Uttar Pradesh' },
+                { name: 'Prayagraj', state: 'Uttar Pradesh' },
+                { name: 'Lucknow', state: 'Uttar Pradesh' },
+                { name: 'Mirzapur', state: 'Uttar Pradesh' },
+                { name: 'Sonbhadra', state: 'Uttar Pradesh' },
+                { name: 'Leh', state: 'Ladakh' },
+                { name: 'Darjeeling', state: 'West Bengal' },
+                { name: 'Ooty', state: 'Tamil Nadu' },
+                { name: 'Munnar', state: 'Kerala' },
+                { name: 'Coorg', state: 'Karnataka' },
+                { name: 'Pondicherry', state: 'Puducherry' },
+                { name: 'Amritsar', state: 'Punjab' },
+                { name: 'Mussoorie', state: 'Uttarakhand' },
+                { name: 'Nainital', state: 'Uttarakhand' },
+                { name: 'Kasol', state: 'Himachal Pradesh' },
+                { name: 'Spiti Valley', state: 'Himachal Pradesh' },
+                { name: 'Haridwar', state: 'Uttarakhand' },
+                { name: 'Mathura', state: 'Uttar Pradesh' },
+                { name: 'Vrindavan', state: 'Uttar Pradesh' },
+                { name: 'Jhansi', state: 'Uttar Pradesh' },
+                { name: 'Chitrakoot', state: 'Uttar Pradesh' },
+                { name: 'Kushinagar', state: 'Uttar Pradesh' },
+                { name: 'Kanpur', state: 'Uttar Pradesh' },
+                { name: 'Noida', state: 'Uttar Pradesh' },
+                { name: 'Gurugram', state: 'Haryana' },
+                { name: 'Chandigarh', state: 'Chandigarh' },
+                { name: 'Dharamshala', state: 'Himachal Pradesh' },
+                { name: 'McLeod Ganj', state: 'Himachal Pradesh' },
+                { name: 'Dalhousie', state: 'Himachal Pradesh' },
+                { name: 'Kullu', state: 'Himachal Pradesh' },
+                { name: 'Dehradun', state: 'Uttarakhand' },
+                { name: 'Auli', state: 'Uttarakhand' },
+                { name: 'Jim Corbett', state: 'Uttarakhand' },
+                { name: 'Kedarnath', state: 'Uttarakhand' },
+                { name: 'Badrinath', state: 'Uttarakhand' },
+                { name: 'Jodhpur', state: 'Rajasthan' },
+                { name: 'Jaisalmer', state: 'Rajasthan' },
+                { name: 'Pushkar', state: 'Rajasthan' },
+                { name: 'Mount Abu', state: 'Rajasthan' },
+                { name: 'Bikaner', state: 'Rajasthan' },
+                { name: 'Pune', state: 'Maharashtra' },
+                { name: 'Lonavala', state: 'Maharashtra' },
+                { name: 'Mahabaleshwar', state: 'Maharashtra' },
+                { name: 'Aurangabad', state: 'Maharashtra' },
+                { name: 'Nashik', state: 'Maharashtra' },
+                { name: 'Srinagar', state: 'Jammu & Kashmir' },
+                { name: 'Gulmarg', state: 'Jammu & Kashmir' },
+                { name: 'Pahalgam', state: 'Jammu & Kashmir' },
+                { name: 'Bengaluru', state: 'Karnataka' },
+                { name: 'Mysuru', state: 'Karnataka' },
+                { name: 'Hampi', state: 'Karnataka' },
+                { name: 'Gokarna', state: 'Karnataka' },
+                { name: 'Kochi', state: 'Kerala' },
+                { name: 'Alleppey', state: 'Kerala' },
+                { name: 'Wayanad', state: 'Kerala' },
+                { name: 'Varkala', state: 'Kerala' },
+                { name: 'Chennai', state: 'Tamil Nadu' },
+                { name: 'Kodaikanal', state: 'Tamil Nadu' },
+                { name: 'Madurai', state: 'Tamil Nadu' },
+                { name: 'Rameswaram', state: 'Tamil Nadu' },
+                { name: 'Kanyakumari', state: 'Tamil Nadu' },
+                { name: 'Hyderabad', state: 'Telangana' },
+                { name: 'Kolkata', state: 'West Bengal' },
+                { name: 'Gangtok', state: 'Sikkim' },
+                { name: 'Shillong', state: 'Meghalaya' },
+                { name: 'Kaziranga', state: 'Assam' },
+                { name: 'Puri', state: 'Odisha' },
+                { name: 'Ujjain', state: 'Madhya Pradesh' },
+                { name: 'Khajuraho', state: 'Madhya Pradesh' },
+                { name: 'Bhopal', state: 'Madhya Pradesh' },
+                { name: 'Indore', state: 'Madhya Pradesh' },
+                { name: 'Pachmarhi', state: 'Madhya Pradesh' },
+                { name: 'Ahmedabad', state: 'Gujarat' },
+                { name: 'Kutch', state: 'Gujarat' },
+                { name: 'Dwarka', state: 'Gujarat' },
+                { name: 'Somnath', state: 'Gujarat' }
+            ];
+
+            function setupCityAutocomplete(inputEl, listEl, wrapEl) {
+                let currentItems = [];
+                let activeIndex = -1;
+                let debounceTimer = null;
+                let requestSeq = 0;
+
+                function closeList() {
+                    listEl.classList.remove('visible');
+                    listEl.innerHTML = '';
+                    currentItems = [];
+                    activeIndex = -1;
+                }
+
+                function selectItem(item) {
+                    if (!item) return;
+                    inputEl.value = item.name;
+                    closeList();
+                    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                function updateActiveHighlight() {
+                    const liNodes = listEl.querySelectorAll('.ai-autocomplete-item');
+                    liNodes.forEach((li, idx) => {
+                        const isActive = idx === activeIndex;
+                        li.classList.toggle('is-active', isActive);
+                        li.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                        if (isActive && typeof li.scrollIntoView === 'function') {
+                            li.scrollIntoView({ block: 'nearest' });
+                        }
+                    });
+                }
+
+                function renderItems(items) {
+                    currentItems = Array.isArray(items) ? items : [];
+                    activeIndex = -1;
+                    listEl.innerHTML = '';
+
+                    if (currentItems.length === 0) {
+                        listEl.classList.remove('visible');
+                        return;
+                    }
+
+                    currentItems.forEach((item, idx) => {
+                        const li = document.createElement('li');
+                        li.className = 'ai-autocomplete-item';
+                        li.setAttribute('role', 'option');
+                        li.setAttribute('aria-selected', 'false');
+
+                        const citySpan = document.createElement('span');
+                        citySpan.className = 'ai-autocomplete-city';
+                        citySpan.textContent = item.name;
+
+                        const stateSpan = document.createElement('span');
+                        stateSpan.className = 'ai-autocomplete-state';
+                        stateSpan.textContent = `— ${item.state || 'India'}`;
+
+                        li.appendChild(citySpan);
+                        li.appendChild(stateSpan);
+
+                        li.addEventListener('mousedown', function (e) {
+                            e.preventDefault();
+                            selectItem(item);
+                        });
+                        li.addEventListener('click', function () {
+                            selectItem(item);
+                        });
+                        li.addEventListener('mouseenter', function () {
+                            activeIndex = idx;
+                            updateActiveHighlight();
+                        });
+
+                        listEl.appendChild(li);
+                    });
+
+                    listEl.classList.add('visible');
+                }
+
+                function filterLocalCities(query) {
+                    const q = String(query || '').trim().toLowerCase();
+                    if (!q) {
+                        return INDIAN_CITIES.slice(0, 8);
+                    }
+                    const starts = [];
+                    const contains = [];
+                    INDIAN_CITIES.forEach((city) => {
+                        const n = city.name.toLowerCase();
+                        const s = city.state.toLowerCase();
+                        if (n.startsWith(q)) {
+                            starts.push(city);
+                        } else if (n.includes(q) || s.includes(q)) {
+                            contains.push(city);
+                        }
+                    });
+                    return [...starts, ...contains].slice(0, 8);
+                }
+
+                function mergeSuggestions(localList, remoteList) {
+                    const seen = new Set();
+                    const merged = [];
+                    [...localList, ...remoteList].forEach((entry) => {
+                        if (!entry || !entry.name) return;
+                        const key = entry.name.trim().toLowerCase();
+                        if (seen.has(key)) return;
+                        seen.add(key);
+                        merged.push({
+                            name: entry.name.trim(),
+                            state: String(entry.state || 'India').trim()
+                        });
+                    });
+                    return merged.slice(0, 10);
+                }
+
+                async function fetchAndMergeSuggestions(query) {
+                    const trimmed = String(query || '').trim();
+                    const localMatches = filterLocalCities(trimmed);
+                    renderItems(localMatches);
+
+                    if (trimmed.length < 2) return;
+
+                    const mySeq = ++requestSeq;
+                    try {
+                        const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trimmed)}&count=6&language=en&format=json`;
+                        const res = await fetch(url);
+                        if (!res.ok || mySeq !== requestSeq) return;
+                        const data = await res.json().catch(() => ({}));
+                        if (mySeq !== requestSeq) return;
+
+                        const results = Array.isArray(data.results) ? data.results : [];
+                        const indiaPlaces = results
+                            .filter((r) => r && r.country_code === 'IN' && r.name)
+                            .map((r) => ({
+                                name: r.name,
+                                state: r.admin1 || r.admin2 || 'India'
+                            }));
+
+                        renderItems(mergeSuggestions(localMatches, indiaPlaces));
+                    } catch (err) {
+                        // Keep local matches displayed silently if network geocoding fails
+                    }
+                }
+
+                inputEl.addEventListener('input', function () {
+                    const query = inputEl.value;
+                    const localMatches = filterLocalCities(query);
+                    renderItems(localMatches);
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(function () {
+                        fetchAndMergeSuggestions(query);
+                    }, 250);
+                });
+
+                inputEl.addEventListener('keydown', function (e) {
+                    if (!listEl.classList.contains('visible') || currentItems.length === 0) {
+                        if (e.key === 'ArrowDown') {
+                            renderItems(filterLocalCities(inputEl.value));
+                            if (currentItems.length > 0) {
+                                e.preventDefault();
+                                activeIndex = 0;
+                                updateActiveHighlight();
+                            }
+                        }
+                        return;
+                    }
+
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        activeIndex = (activeIndex + 1) % currentItems.length;
+                        updateActiveHighlight();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        activeIndex = activeIndex <= 0 ? currentItems.length - 1 : activeIndex - 1;
+                        updateActiveHighlight();
+                    } else if (e.key === 'Enter') {
+                        if (activeIndex >= 0 && currentItems[activeIndex]) {
+                            e.preventDefault();
+                            selectItem(currentItems[activeIndex]);
+                        } else {
+                            closeList();
+                        }
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        closeList();
+                    }
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!wrapEl.contains(e.target)) {
+                        closeList();
+                    }
+                });
+            }
+
             document.addEventListener('DOMContentLoaded', function () {
+                setupCityAutocomplete(
+                    document.getElementById('starting-city'),
+                    document.getElementById('starting-city-suggestions'),
+                    document.getElementById('starting-city-wrap')
+                );
+                setupCityAutocomplete(
+                    document.getElementById('destination'),
+                    document.getElementById('destination-suggestions'),
+                    document.getElementById('destination-wrap')
+                );
                 const groupButtons = document.querySelectorAll('#group-type-pills .ai-pill-btn');
                 groupButtons.forEach((btn) => {
                     btn.addEventListener('click', function () {

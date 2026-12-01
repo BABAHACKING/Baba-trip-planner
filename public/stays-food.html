@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotels &amp; Restaurants | India Tourist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/footer.css">
+    <link rel="stylesheet" href="css/district-guide.css">
+    <style>
+        .sf-hero-card {
+            max-width: 1140px;
+            margin: 18px auto 26px auto;
+            padding: 36px 28px;
+            border-radius: 20px;
+            background: radial-gradient(circle at top right, rgba(232, 154, 93, 0.18), rgba(44, 53, 45, 0.94) 55%, #1E241F 100%);
+            border: 1px solid rgba(232, 154, 93, 0.28);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+
+        .sf-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px;
+            border-radius: 50px;
+            background: rgba(198, 169, 105, 0.16);
+            border: 1px solid rgba(198, 169, 105, 0.42);
+            color: #E7CE8E;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .sf-hero-card h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.35rem;
+            color: #FDFCF8;
+            font-weight: 700;
+        }
+
+        .sf-hero-card p {
+            margin: 0 auto;
+            max-width: 680px;
+            color: #B4C2B7;
+            font-size: 1rem;
+            line-height: 1.65;
+        }
+
+        .sf-container {
+            max-width: 1160px;
+            margin: 0 auto 60px auto;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        .sf-tabs-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .sf-tab-btn {
+            background: #2C352D;
+            color: #E0E7DF;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 12px 26px;
+            border-radius: 50px;
+            font-size: 0.98rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sf-tab-btn:hover {
+            border-color: rgba(232, 154, 93, 0.65);
+            color: #FDFCF8;
+            transform: translateY(-1px);
+        }
+
+        .sf-tab-btn.active {
+            background: linear-gradient(135deg, #E89A5D, #C6A969);
+            color: #1A1C1A;
+            border-color: #E89A5D;
+            box-shadow: 0 6px 20px rgba(232, 154, 93, 0.36);
+        }
+
+        .sf-count-pill {
+            background: rgba(0, 0, 0, 0.22);
+            color: inherit;
+            padding: 2px 9px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .sf-status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            color: #A0AFA5;
+            font-size: 0.88rem;
+            margin-bottom: 22px;
+            padding: 0 4px;
+        }
+
+        .sf-source-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(89, 126, 82, 0.2);
+            border: 1px solid rgba(89, 126, 82, 0.45);
+            color: #B4E0AD;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .sf-card-body {
+            padding: 16px 18px 8px 18px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sf-card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .sf-card-name {
+            margin: 0;
+            font-size: 1.18rem;
+            font-weight: 700;
+            color: #FDFCF8;
+            line-height: 1.3;
+        }
+
+        .sf-rating-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: rgba(255, 209, 102, 0.14);
+            border: 1px solid rgba(255, 209, 102, 0.35);
+            color: #FFD166;
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .sf-card-area {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #E89A5D;
+        }
+
+        .sf-card-address {
+            font-size: 0.85rem;
+            color: #B4C2B7;
+            line-height: 1.45;
+            margin: 0;
+        }
+
+        .sf-card-info {
+            font-size: 0.88rem;
+            color: #E0E7DF;
+            line-height: 1.55;
+            margin: 2px 0 0 0;
+        }
+
+        .sf-state-box {
+            grid-column: 1 / -1;
+            background: #232A24;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 42px 24px;
+            text-align: center;
+            color: #C7D3C9;
+        }
+
+        .sf-spinner {
+            width: 44px;
+            height: 44px;
+            margin: 0 auto 14px auto;
+            border: 4px solid rgba(232, 154, 93, 0.22);
+            border-top-color: #E89A5D;
+            border-radius: 50%;
+            animation: sfSpin 0.85s linear infinite;
+        }
+
+        @keyframes sfSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .sf-hero-card {
+                padding: 26px 18px;
+                margin: 14px 16px 22px 16px;
+            }
+
+            .sf-hero-card h1 {
+                font-size: 1.75rem;
+            }
+        }
+    </style>
+</head>
+
+<body class="district-page">
+
+    <header>
+        <div class="logo">India Tourist</div>
+        <nav>
+            <ul class="nav-links">
+                <li><a href="home.html">Home</a></li>
+                <li><a href="ai-planner.html" style="color: #E89A5D; font-weight: 600;">Plan with AI ✨</a></li>
+                <li><a href="/wizard">Plan Route</a></li>
+                <li><a href="/profile">My Profile</a></li>
+                <li><a href="gallery.html">Gallery</a></li>
+                <li><a href="packages.html">Packages</a></li>
+                <li><a href="contact.html">Contact</a></li>
+                <li><a href="/login">Login</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="back-nav-container">
+        <button type="button" onclick="goBack()" class="back-btn" title="Return 1 step back">← Back</button>
+    </div>
+
+    <div class="sf-container">
+        <section class="sf-hero-card">
+            <div class="sf-tag">Verified Stays &amp; Local Dining</div>
+            <h1 id="sf-hero-title">Hotels &amp; Restaurants</h1>
+            <p id="sf-hero-subtitle">Curated stays and popular eateries with real photos, Google ratings, addresses, and direct Google Maps links.</p>
+        </section>
+
+        <div class="sf-tabs-bar" role="tablist" aria-label="Hotels and Restaurants tabs">
+            <button type="button" class="sf-tab-btn active" role="tab" aria-selected="true" data-tab="hotel">
+                🏨 Hotels &amp; Stays <span class="sf-count-pill" id="count-hotel">0</span>
+            </button>
+            <button type="button" class="sf-tab-btn" role="tab" aria-selected="false" data-tab="restaurant">
+                🍽️ Restaurants &amp; Cafes <span class="sf-count-pill" id="count-restaurant">0</span>
+            </button>
+        </div>
+
+        <div class="sf-status-row">
+            <span id="sf-status-text">Loading hotels &amp; restaurants...</span>
+            <span id="sf-source-badge" class="sf-source-badge">Supabase + Google Maps</span>
+        </div>
+
+        <div class="place-cards-grid" id="sf-cards-grid">
+            <div class="sf-state-box">
+                <div class="sf-spinner" aria-hidden="true"></div>
+                <h3>Loading Hotels &amp; Restaurants...</h3>
+                <p>Fetching verified stays and cafes.</p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-column">
+                    <h3>Our Services</h3>
+                    <ul class="footer-links">
+                        <li><a href="ai-planner.html">AI Trip Planner</a></li>
+                        <li><a href="packages.html">Tour Packages</a></li>
+                        <li><a href="home.html">Hotels Booking</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>UP District Guides</h3>
+                    <ul class="footer-links">
+                        <li><a href="district.html?name=Varanasi">Varanasi Guide</a></li>
+                        <li><a href="district.html?name=Agra">Agra Guide</a></li>
+                        <li><a href="district.html?name=Mirzapur">Mirzapur Guide</a></li>
+                        <li><a href="district.html?name=Sonbhadra">Sonbhadra Guide</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>Quick Links</h3>
+                    <ul class="footer-links">
+                        <li><a href="home.html">Home</a></li>
+                        <li><a href="/wizard">Plan Route</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <div class="footer-bottom-content">
+                    <div class="copyright">© 2026 India Tourist. All Rights Reserved.</div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const FALLBACK_IMAGES = {
+                hotel: [
+                    'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=900&q=80'
+                ],
+                restaurant: [
+                    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=900&q=80',
+                    'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=900&q=80'
+                ]
+            };
+
+            function toTitleCase(value) {
+                return String(value || '')
+                    .trim()
+                    .replace(/\s+/g, ' ')
+                    .split(' ')
+                    .filter(Boolean)
+                    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+                    .join(' ');
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const rawCity = (params.get('city') || params.get('name') || '').trim();
+            const currentCity = toTitleCase(rawCity || 'Varanasi');
+
+            let activeTab = 'hotel';
+            let cachedPlaces = [];
+            const fetchedLiveTabs = new Set();
+
+            window.goBack = function () {
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = 'ai-planner.html';
+                }
+            };
+
+            function getGoogleMapUrl(place) {
+                if (place && typeof place.google_maps_url === 'string' && place.google_maps_url.trim()) {
+                    return place.google_maps_url.trim();
+                }
+                const lat = Number(place.latitude);
+                const lon = Number(place.longitude);
+                if (
+                    place.latitude !== null &&
+                    place.longitude !== null &&
+                    place.latitude !== '' &&
+                    place.longitude !== '' &&
+                    Number.isFinite(lat) &&
+                    Number.isFinite(lon)
+                ) {
+                    return `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}`;
+                }
+                const query = [place.name, place.address || currentCity, 'India'].filter(Boolean).join(', ');
+                return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+            }
+
+            function formatRatingLabel(rating, ratingCount) {
+                const n = rating !== null && rating !== undefined && rating !== '' ? Number(rating) : NaN;
+                if (!Number.isFinite(n) || n <= 0) return '⭐ Recommended';
+                const c = ratingCount !== null && ratingCount !== undefined && ratingCount !== '' ? parseInt(ratingCount, 10) : NaN;
+                return Number.isFinite(c) && c > 0 ? `⭐ ${n.toFixed(1)} (${c.toLocaleString()})` : `⭐ ${n.toFixed(1)}`;
+            }
+
+            function updateCounts() {
+                const hotelCount = cachedPlaces.filter((p) => p.place_type === 'hotel').length;
+                const restaurantCount = cachedPlaces.filter((p) => p.place_type === 'restaurant').length;
+                document.getElementById('count-hotel').textContent = String(hotelCount);
+                document.getElementById('count-restaurant').textContent = String(restaurantCount);
+            }
+
+            function showLoading(titleText, subtitleText) {
+                const grid = document.getElementById('sf-cards-grid');
+                grid.innerHTML = '';
+                const box = document.createElement('div');
+                box.className = 'sf-state-box';
+                const spinner = document.createElement('div');
+                spinner.className = 'sf-spinner';
+                spinner.setAttribute('aria-hidden', 'true');
+                box.appendChild(spinner);
+                const h3 = document.createElement('h3');
+                h3.textContent = titleText;
+                const p = document.createElement('p');
+                p.textContent = subtitleText;
+                box.appendChild(h3);
+                box.appendChild(p);
+                grid.appendChild(box);
+            }
+
+            function renderCurrentTab() {
+                updateCounts();
+                const grid = document.getElementById('sf-cards-grid');
+                grid.innerHTML = '';
+
+                const items = cachedPlaces.filter((p) => p.place_type === activeTab);
+                const tabLabel = activeTab === 'hotel' ? 'Hotels & Stays' : 'Restaurants & Cafes';
+                document.getElementById('sf-status-text').textContent =
+                    `Showing ${items.length} ${tabLabel.toLowerCase()} in ${currentCity}`;
+
+                if (items.length === 0) {
+                    const box = document.createElement('div');
+                    box.className = 'sf-state-box';
+                    const h3 = document.createElement('h3');
+                    h3.textContent = `No ${tabLabel.toLowerCase()} found yet for ${currentCity}`;
+                    const p = document.createElement('p');
+                    p.textContent = `Try switching tabs or check live listings via Search in ${currentCity}.`;
+                    box.appendChild(h3);
+                    box.appendChild(p);
+                    grid.appendChild(box);
+                    return;
+                }
+
+                const fallbackPool = FALLBACK_IMAGES[activeTab] || FALLBACK_IMAGES.hotel;
+
+                items.forEach((place, idx) => {
+                    const fallbackImg = fallbackPool[idx % fallbackPool.length];
+                    const card = document.createElement('article');
+                    card.className = 'place-card';
+                    card.style.display = 'flex';
+                    card.style.flexDirection = 'column';
+
+                    const imageWrap = document.createElement('div');
+                    imageWrap.className = 'place-card-image';
+
+                    const img = document.createElement('img');
+                    img.loading = 'lazy';
+                    img.setAttribute('loading', 'lazy');
+                    img.referrerPolicy = 'no-referrer';
+                    img.setAttribute('referrerpolicy', 'no-referrer');
+                    img.alt = place.name || currentCity;
+                    img.setAttribute('onerror', `this.onerror=null;this.src='${fallbackImg}';`);
+                    img.src =
+                        place.image_url && String(place.image_url).trim()
+                            ? String(place.image_url).trim()
+                            : fallbackImg;
+                    imageWrap.appendChild(img);
+                    card.appendChild(imageWrap);
+
+                    const body = document.createElement('div');
+                    body.className = 'sf-card-body';
+
+                    const header = document.createElement('div');
+                    header.className = 'sf-card-header';
+
+                    const nameEl = document.createElement('h3');
+                    nameEl.className = 'sf-card-name';
+                    nameEl.textContent = place.name || 'Listing';
+                    header.appendChild(nameEl);
+
+                    const ratingEl = document.createElement('span');
+                    ratingEl.className = 'sf-rating-badge';
+                    ratingEl.textContent = formatRatingLabel(place.rating, place.rating_count);
+                    header.appendChild(ratingEl);
+                    body.appendChild(header);
+
+                    const areaEl = document.createElement('div');
+                    areaEl.className = 'sf-card-area';
+                    areaEl.textContent = `📍 ${place.area || currentCity}${place.pin_code ? ` • ${place.pin_code}` : ''}`;
+                    body.appendChild(areaEl);
+
+                    const addrEl = document.createElement('p');
+                    addrEl.className = 'sf-card-address';
+                    addrEl.textContent = place.address || `${currentCity}, India`;
+                    body.appendChild(addrEl);
+
+                    if (place.basic_info) {
+                        const infoEl = document.createElement('p');
+                        infoEl.className = 'sf-card-info';
+                        infoEl.textContent = place.basic_info;
+                        body.appendChild(infoEl);
+                    }
+
+                    card.appendChild(body);
+
+                    const actionsBar = document.createElement('div');
+                    actionsBar.className = 'place-card-actions';
+                    const mapLink = document.createElement('a');
+                    mapLink.className = 'card-action-btn card-btn-map';
+                    mapLink.href = getGoogleMapUrl(place);
+                    mapLink.target = '_blank';
+                    mapLink.rel = 'noopener noreferrer';
+                    mapLink.textContent = '📍 Open in Google Maps';
+                    actionsBar.appendChild(mapLink);
+
+                    card.appendChild(actionsBar);
+                    grid.appendChild(card);
+                });
+            }
+
+            async function ensureTabPopulated(tabType) {
+                const existingForTab = cachedPlaces.filter((p) => p.place_type === tabType);
+                if (existingForTab.length > 0 || fetchedLiveTabs.has(tabType)) {
+                    renderCurrentTab();
+                    return;
+                }
+
+                fetchedLiveTabs.add(tabType);
+                const label = tabType === 'hotel' ? 'Hotels & Stays' : 'Restaurants & Cafes';
+                showLoading(`Finding live ${label.toLowerCase()} in ${currentCity}...`, 'Fetching verified listings...');
+
+                try {
+                    const queryText = tabType === 'hotel' ? `best hotels in ${currentCity}` : `best restaurants cafes in ${currentCity}`;
+                    const res = await fetch(
+                        `/api/search-place?query=${encodeURIComponent(queryText)}&district=${encodeURIComponent(currentCity)}&place_type=${encodeURIComponent(tabType)}`
+                    );
+                    if (res.ok) {
+                        const json = await res.json().catch(() => ({}));
+                        const extra = Array.isArray(json.places) ? json.places : [];
+                        const existingKeys = new Set(cachedPlaces.map((p) => `${p.place_type}|${(p.name || '').toLowerCase()}`));
+                        extra.forEach((p) => {
+                            const key = `${p.place_type || tabType}|${(p.name || '').toLowerCase()}`;
+                            if (!existingKeys.has(key)) {
+                                cachedPlaces.push(p);
+                                existingKeys.add(key);
+                            }
+                        });
+                    }
+                } catch (err) {
+                    console.warn('Live tab lookup notice:', err);
+                }
+
+                renderCurrentTab();
+            }
+
+            async function loadStaysAndFood() {
+                document.title = `Hotels & Restaurants in ${currentCity} | India Tourist`;
+                document.getElementById('sf-hero-title').textContent = `Hotels & Restaurants in ${currentCity}`;
+                document.getElementById('sf-hero-subtitle').textContent =
+                    `Explore verified stays, budget hotels, and local dining spots across ${currentCity}.`;
+
+                showLoading(
+                    `Finding stays & dining in ${currentCity}...`,
+                    `Loading verified hotels and restaurants in ${currentCity}.`
+                );
+
+                try {
+                    const res = await fetch(`/api/get-district?name=${encodeURIComponent(currentCity)}`);
+                    const payload = await res.json().catch(() => ({}));
+                    if (res.ok && Array.isArray(payload.places)) {
+                        cachedPlaces = payload.places.filter(
+                            (p) => p && (p.place_type === 'hotel' || p.place_type === 'restaurant')
+                        );
+                        const badgeEl = document.getElementById('sf-source-badge');
+                        if (payload.source === 'cache') {
+                            badgeEl.textContent = 'Supabase Cache';
+                        } else if (payload.source === 'ai' || payload.source === 'hybrid') {
+                            badgeEl.textContent = 'Verified + AI Curated';
+                        } else {
+                            badgeEl.textContent = 'Google Maps + Supabase';
+                        }
+                    }
+                } catch (err) {
+                    console.error('Failed to load stays & food:', err);
+                    document.getElementById('sf-status-text').textContent = `Error loading stays & dining in ${currentCity}.`;
+                }
+
+                await ensureTabPopulated(activeTab);
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                const tabBtns = document.querySelectorAll('.sf-tab-btn');
+                tabBtns.forEach((btn) => {
+                    btn.addEventListener('click', function () {
+                        const chosen = btn.getAttribute('data-tab') || 'hotel';
+                        if (chosen === activeTab) return;
+                        activeTab = chosen;
+                        tabBtns.forEach((other) => {
+                            const active = other === btn;
+                            other.classList.toggle('active', active);
+                            other.setAttribute('aria-selected', active ? 'true' : 'false');
+                        });
+                        ensureTabPopulated(activeTab);
+                    });
+                });
+
+                loadStaysAndFood();
+            });
+        })();
+    </script>
+
+</body>
+
+</html>

@@ -1,16 +1,27 @@
 const {
     DEFAULT_DISTRICT,
+    JUNK_KEYWORD_PATTERN,
     sendJson,
     setCorsHeaders,
+    toTitleCase,
+    extractPinCode,
+    toFiniteNumber,
+    buildGoogleMapsSearchUrl,
     extractRequestParams,
-    formatPlaceRecord,
-    upsertPlacesToSupabase
+    upsertPlacesToSupabase,
+    isJunkPlace,
+    fetchRealImage,
+    fetchSerperMapsBucket,
+    mergeAndDeduplicatePlaces
 } = require('./_placesHelpers');
 
-const MIN_CACHED_PLACES = 5;
+const {
+    GEMINI_MAX_OUTPUT_TOKENS,
+    generateStructuredJsonWithFallback
+} = require('./_aiClient');
 
-const JUNK_KEYWORD_PATTERN =
-    /\b(library|libraries|school|schools|college|colleges|hospital|hospitals|travel\s+agency|travel\s+agencies|coaching|bank|banks|atm)\b/i;
+const MIN_CACHED_PLACES = 5;
+const MIN_STAYS_FOOD_COUNT = 3;
 
 function buildDistrictQueryBuckets(district) {
     return [
@@ -47,79 +58,173 @@ function buildDistrictQueryBuckets(district) {
     ];
 }
 
-function isJunkPlace(item) {
-    if (!item || typeof item !== 'object') return true;
-    const textToInspect = [
-        item.title,
-        item.name,
-        item.category,
-        item.type,
-        Array.isArray(item.types) ? item.types.join(' ') : ''
-    ]
-        .filter(Boolean)
-        .join(' ');
-    return JUNK_KEYWORD_PATTERN.test(textToInspect);
+function attachGoogleMapsUrl(place, district) {
+    if (!place || typeof place !== 'object') return place;
+    if (typeof place.google_maps_url === 'string' && place.google_maps_url.trim()) {
+        return place;
+    }
+    const lat = toFiniteNumber(place.latitude);
+    const lon = toFiniteNumber(place.longitude);
+    const url =
+        lat !== null && lon !== null
+            ? `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}`
+            : buildGoogleMapsSearchUrl(place.name, place.district || district, place.area);
+    return {
+        ...place,
+        google_maps_url: url
+    };
 }
 
-async function fetchSerperMapsBucket(fetchFn, serperApiKey, bucket, district) {
-    const res = await fetchFn('https://google.serper.dev/maps', {
-        method: 'POST',
-        headers: {
-            'X-API-KEY': serperApiKey,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            q: bucket.query,
-            gl: 'in',
-            hl: 'en'
-        })
+function toPersistablePlaceRecord(place, district) {
+    return {
+        district: place.district || district,
+        place_type: place.place_type || 'tourist_place',
+        category: place.category ?? null,
+        name: place.name,
+        area: place.area || district,
+        address: place.address || `${district}, India`,
+        pin_code: place.pin_code ?? extractPinCode(place.address),
+        basic_info: place.basic_info || '',
+        image_url: place.image_url || null,
+        latitude: toFiniteNumber(place.latitude),
+        longitude: toFiniteNumber(place.longitude),
+        rating: toFiniteNumber(place.rating),
+        rating_count: place.rating_count ?? null
+    };
+}
+
+async function generateMissingStaysAndFoodWithAI({
+    district,
+    needHotels,
+    needRestaurants,
+    fetchFn,
+    groqApiKey,
+    geminiApiKey,
+    serperApiKey,
+    allowSerperImages = false,
+    bypassModelCache = false
+}) {
+    if ((!needHotels && !needRestaurants) || (!geminiApiKey && !groqApiKey)) {
+        return [];
+    }
+
+    const requestedParts = [];
+    if (needHotels) {
+        requestedParts.push(`"hotels": 6 real, well-known budget and mid-range hotels, hostels, or stays in ${district}, India`);
+    }
+    if (needRestaurants) {
+        requestedParts.push(`"restaurants": 6 real, popular local restaurants, cafes, or eateries in ${district}, India`);
+    }
+
+    const systemPrompt = `You are a knowledgeable Indian travel concierge.
+Return ONLY raw valid JSON (starting with "{" and ending with "}", no markdown fences or commentary).`;
+
+    const userPrompt = `Provide verified, real-world places in ${district}, India for travelers:
+${requestedParts.map((p) => `- ${p}`).join('\n')}
+
+Return raw JSON using ONLY these keys:
+{
+  ${needHotels ? `"hotels": [
+    {
+      "name": "Exact real hotel or hostel name in ${district}",
+      "area": "Neighborhood or road",
+      "address": "Street address, ${district}, India",
+      "basic_info": "Concise 1-sentence stay summary with approx ₹/night range",
+      "rating": 4.3
+    }
+  ]${needRestaurants ? ',' : ''}` : ''}
+  ${needRestaurants ? `"restaurants": [
+    {
+      "name": "Exact real restaurant or cafe name in ${district}",
+      "area": "Neighborhood or market",
+      "address": "Street address, ${district}, India",
+      "basic_info": "Concise 1-sentence food specialty & approx ₹/person cost",
+      "rating": 4.4
+    }
+  ]` : ''}
+}
+
+Rules:
+- Only include REAL well-known places actually located in ${district}, India.
+- Output 6 items per requested array with concise 1-sentence "basic_info" and realistic ratings between 3.9 and 4.8.`;
+
+    const aiOutcome = await generateStructuredJsonWithFallback({
+        fetchFn,
+        groqApiKey,
+        geminiApiKey,
+        bypassModelCache,
+        temperature: 0.3,
+        geminiMaxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+        messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+        ]
     });
 
-    if (!res.ok) {
-        const details = await res.text().catch(() => '');
-        return {
-            ok: false,
-            status: res.status,
-            details: details.slice(0, 200),
-            places: []
-        };
+    if (!aiOutcome.ok || !aiOutcome.parsed) {
+        console.warn(`AI stays/food generation failed for "${district}":`, aiOutcome.error);
+        return [];
     }
 
-    const json = await res.json().catch(() => ({}));
-    const rawPlaces = Array.isArray(json.places)
-        ? json.places
-        : Array.isArray(json.organic)
-        ? json.organic
-        : [];
-
-    const cleanPlaces = [];
-    for (const item of rawPlaces.slice(0, 10)) {
-        if (isJunkPlace(item)) continue;
-        const formatted = formatPlaceRecord(item, {
-            district,
-            placeType: bucket.placeType,
-            category: bucket.category,
-            includeCategory: true,
-            useFallbackImage: true
+    const parsed = aiOutcome.parsed;
+    const rawItems = [];
+    if (needHotels && Array.isArray(parsed.hotels)) {
+        parsed.hotels.slice(0, 6).forEach((item, idx) => {
+            rawItems.push({ item, placeType: 'hotel', idx });
         });
-        if (formatted) {
-            cleanPlaces.push(formatted);
-        }
+    }
+    if (needRestaurants && Array.isArray(parsed.restaurants)) {
+        parsed.restaurants.slice(0, 6).forEach((item, idx) => {
+            rawItems.push({ item, placeType: 'restaurant', idx });
+        });
     }
 
-    return { ok: true, places: cleanPlaces };
-}
+    const usedFallbacks = new Set();
+    const validEntries = rawItems.filter(
+        ({ item }) => item && typeof item === 'object' && String(item.name || '').trim() && !isJunkPlace(item)
+    );
 
-function mergeAndDeduplicatePlaces(primaryRows, extraRows = []) {
-    const map = new Map();
-    for (const row of [...primaryRows, ...extraRows]) {
-        if (!row || !row.name) continue;
-        const key = `${String(row.district || '').toLowerCase()}|${String(row.place_type || 'tourist_place').toLowerCase()}|${String(row.name).toLowerCase()}`;
-        if (!map.has(key)) {
-            map.set(key, row);
-        }
-    }
-    return Array.from(map.values()).sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0));
+    const enriched = await Promise.all(
+        validEntries.map(async ({ item, placeType, idx }) => {
+            const name = String(item.name).trim();
+            const area = String(item.area || district).trim() || district;
+            const address = String(item.address || `${area}, ${district}, India`).trim();
+            const parsedRating = toFiniteNumber(item.rating);
+            const rating =
+                parsedRating !== null && parsedRating >= 1 && parsedRating <= 5
+                    ? Number(parsedRating.toFixed(1))
+                    : 4.3;
+
+            const imageUrl = await fetchRealImage(name, district, placeType, {
+                fetchFn,
+                serperApiKey: allowSerperImages ? serperApiKey : '',
+                skipSerper: !allowSerperImages,
+                seed: `ai-${placeType}-${idx}-${name}`,
+                usedFallbacks
+            });
+
+            return {
+                district,
+                place_type: placeType,
+                category: null,
+                name,
+                area,
+                address,
+                pin_code: extractPinCode(address),
+                basic_info:
+                    String(item.basic_info || '').trim() ||
+                    `${placeType === 'hotel' ? 'Hotel & Stay' : 'Restaurant & Cafe'} in ${district}`,
+                image_url: imageUrl,
+                latitude: null,
+                longitude: null,
+                rating,
+                rating_count: null,
+                google_maps_url: buildGoogleMapsSearchUrl(name, district, area)
+            };
+        })
+    );
+
+    return enriched;
 }
 
 async function handler(req, res, deps = {}) {
@@ -134,11 +239,16 @@ async function handler(req, res, deps = {}) {
     }
 
     const params = extractRequestParams(req);
-    const district = String(params.name || params.district || DEFAULT_DISTRICT).trim() || DEFAULT_DISTRICT;
+    const rawDistrict = String(params.name || params.district || DEFAULT_DISTRICT).trim() || DEFAULT_DISTRICT;
+    const district = toTitleCase(rawDistrict) || DEFAULT_DISTRICT;
 
     const supabaseUrl = deps.supabaseUrl ?? process.env.SUPABASE_URL;
     const supabaseSecretKey = deps.supabaseSecretKey ?? process.env.SUPABASE_SECRET_KEY;
     const serperApiKey = deps.serperApiKey ?? process.env.SERPER_API_KEY;
+    const rawGroqKey = deps.groqApiKey ?? process.env.GROQ_API_KEY;
+    const groqApiKey = String(rawGroqKey || '').trim().replace(/^['"]|['"]$/g, '');
+    const rawGeminiKey = deps.geminiApiKey ?? process.env.GEMINI_API_KEY;
+    const geminiApiKey = String(rawGeminiKey || '').trim().replace(/^['"]|['"]$/g, '');
     const fetchFn = deps.fetchImpl || global.fetch;
 
     if (!supabaseUrl || !supabaseSecretKey) {
@@ -176,60 +286,152 @@ async function handler(req, res, deps = {}) {
 
         const cachedRows = await cacheRes.json().catch(() => []);
         const validCache = Array.isArray(cachedRows) ? cachedRows : [];
+        const cachedHotelsCount = validCache.filter((p) => p && p.place_type === 'hotel').length;
+        const cachedRestaurantsCount = validCache.filter((p) => p && p.place_type === 'restaurant').length;
 
-        if (validCache.length >= MIN_CACHED_PLACES) {
+        if (
+            validCache.length >= MIN_CACHED_PLACES &&
+            cachedHotelsCount >= MIN_STAYS_FOOD_COUNT &&
+            cachedRestaurantsCount >= MIN_STAYS_FOOD_COUNT
+        ) {
+            const cachedWithMaps = validCache.map((p) => attachGoogleMapsUrl(p, district));
             return sendJson(res, 200, {
                 source: 'cache',
                 district,
-                count: validCache.length,
-                places: validCache
+                count: cachedWithMaps.length,
+                places: cachedWithMaps
             });
         }
 
-        if (!serperApiKey) {
+        const hasAiFallback = Boolean(geminiApiKey || groqApiKey);
+        if (!serperApiKey && !hasAiFallback) {
             return sendJson(res, 500, {
-                error: 'SERPER_API_KEY environment variable is not configured for live auto-fill.'
+                error: 'SERPER_API_KEY, GEMINI_API_KEY, or GROQ_API_KEY must be configured for live auto-fill.'
             });
         }
 
-        const buckets = buildDistrictQueryBuckets(district);
-        const bucketResults = await Promise.all(
-            buckets.map((bucket) => fetchSerperMapsBucket(fetchFn, serperApiKey, bucket, district))
-        );
+        let serperPlaces = [];
+        let serperFailed = false;
+        let firstSerperFailure = null;
+        const usedFallbacks = new Set();
 
-        const successfulBuckets = bucketResults.filter((r) => r.ok);
-        if (successfulBuckets.length === 0) {
-            const firstFailure = bucketResults[0] || {};
-            return sendJson(res, 502, {
-                error: `Serper Maps requests failed with status ${firstFailure.status || 502}`,
-                details: firstFailure.details || ''
-            });
+        if (serperApiKey) {
+            const allBuckets = buildDistrictQueryBuckets(district);
+            const bucketsToQuery =
+                validCache.length < MIN_CACHED_PLACES
+                    ? allBuckets
+                    : allBuckets.filter(
+                          (b) =>
+                              (b.placeType === 'hotel' && cachedHotelsCount < MIN_STAYS_FOOD_COUNT) ||
+                              (b.placeType === 'restaurant' && cachedRestaurantsCount < MIN_STAYS_FOOD_COUNT)
+                      );
+
+            if (bucketsToQuery.length > 0) {
+                const bucketResults = await Promise.all(
+                    bucketsToQuery.map((bucket) =>
+                        fetchSerperMapsBucket(fetchFn, serperApiKey, bucket, district, {
+                            includeCategory: true,
+                            useFallbackImage: true,
+                            usedFallbacks
+                        })
+                    )
+                );
+
+                const successfulBuckets = bucketResults.filter((r) => r.ok);
+                if (successfulBuckets.length === 0) {
+                    serperFailed = true;
+                    firstSerperFailure = bucketResults[0] || {};
+                    if (!hasAiFallback) {
+                        return sendJson(res, 502, {
+                            error: `Serper Maps requests failed with status ${firstSerperFailure.status || 502}`,
+                            details: firstSerperFailure.details || ''
+                        });
+                    }
+                } else {
+                    serperPlaces = mergeAndDeduplicatePlaces(bucketResults.flatMap((r) => r.places));
+                }
+            }
         }
 
-        const collectedPlaces = mergeAndDeduplicatePlaces(
-            bucketResults.flatMap((r) => r.places)
-        );
+        const combinedSoFar = mergeAndDeduplicatePlaces(serperPlaces, validCache);
+        const needHotels =
+            combinedSoFar.filter((p) => p.place_type === 'hotel').length < MIN_STAYS_FOOD_COUNT;
+        const needRestaurants =
+            combinedSoFar.filter((p) => p.place_type === 'restaurant').length < MIN_STAYS_FOOD_COUNT;
 
-        if (collectedPlaces.length === 0) {
-            return sendJson(res, 200, {
-                source: 'serper',
+        let aiGeneratedPlaces = [];
+        if ((needHotels || needRestaurants) && hasAiFallback) {
+            aiGeneratedPlaces = await generateMissingStaysAndFoodWithAI({
                 district,
-                count: validCache.length,
-                places: validCache
+                needHotels,
+                needRestaurants,
+                fetchFn,
+                groqApiKey,
+                geminiApiKey,
+                serperApiKey,
+                allowSerperImages: false,
+                bypassModelCache: Boolean(deps.bypassModelCache)
             });
         }
 
-        const upsertedRows = await upsertPlacesToSupabase(
-            fetchFn,
-            supabaseUrl,
-            supabaseSecretKey,
-            collectedPlaces
+        const collectedPlaces = mergeAndDeduplicatePlaces(serperPlaces, aiGeneratedPlaces);
+        if (collectedPlaces.length === 0) {
+            if (serperFailed && firstSerperFailure) {
+                return sendJson(res, 502, {
+                    error: `Serper Maps requests failed with status ${firstSerperFailure.status || 502}`,
+                    details: firstSerperFailure.details || ''
+                });
+            }
+            const fallbackOut = validCache.map((p) => attachGoogleMapsUrl(p, district));
+            return sendJson(res, 200, {
+                source: serperApiKey ? 'serper' : 'cache',
+                district,
+                count: fallbackOut.length,
+                places: fallbackOut
+            });
+        }
+
+        let persistedRows = collectedPlaces;
+        try {
+            const dbPayload = collectedPlaces.map((p) => toPersistablePlaceRecord(p, district));
+            persistedRows = await upsertPlacesToSupabase(
+                fetchFn,
+                supabaseUrl,
+                supabaseSecretKey,
+                dbPayload
+            );
+            // Re-attach computed google_maps_url on returned persisted rows if AI/bucket generated one
+            const mapUrlByName = new Map(
+                collectedPlaces
+                    .filter((p) => p.google_maps_url)
+                    .map((p) => [`${p.place_type}|${String(p.name).toLowerCase()}`, p.google_maps_url])
+            );
+            persistedRows = persistedRows.map((row) => {
+                const knownUrl = mapUrlByName.get(`${row.place_type}|${String(row.name || '').toLowerCase()}`);
+                return knownUrl ? { ...row, google_maps_url: knownUrl } : row;
+            });
+        } catch (upsertErr) {
+            // Re-throw on pure Serper unexpected DB error only if AI fallback wasn't active, OR keep returning places gracefully
+            console.error(
+                `Supabase upsert warning for "${district}":`,
+                upsertErr && upsertErr.message ? upsertErr.message : upsertErr
+            );
+            persistedRows = collectedPlaces;
+        }
+
+        const finalPlaces = mergeAndDeduplicatePlaces(persistedRows, validCache).map((p) =>
+            attachGoogleMapsUrl(p, district)
         );
 
-        const finalPlaces = mergeAndDeduplicatePlaces(upsertedRows, validCache);
+        const source =
+            aiGeneratedPlaces.length > 0
+                ? serperPlaces.length > 0 || validCache.length > 0
+                    ? 'hybrid'
+                    : 'ai'
+                : 'serper';
 
         return sendJson(res, 200, {
-            source: 'serper',
+            source,
             district,
             count: finalPlaces.length,
             places: finalPlaces
@@ -244,8 +446,10 @@ async function handler(req, res, deps = {}) {
 }
 
 handler.MIN_CACHED_PLACES = MIN_CACHED_PLACES;
+handler.MIN_STAYS_FOOD_COUNT = MIN_STAYS_FOOD_COUNT;
 handler.JUNK_KEYWORD_PATTERN = JUNK_KEYWORD_PATTERN;
 handler.buildDistrictQueryBuckets = buildDistrictQueryBuckets;
+handler.generateMissingStaysAndFoodWithAI = generateMissingStaysAndFoodWithAI;
 handler.isJunkPlace = isJunkPlace;
 handler.mergeAndDeduplicatePlaces = mergeAndDeduplicatePlaces;
 

@@ -374,7 +374,7 @@
 
     <!-- Hero Banner -->
     <section class="district-hero-banner">
-        <img id="district-hero-image" src="./varansi/shri%20kasi%20vishwanath/Shri%20Kashi%20Vishwanath%20Temple7.jpg" alt="Uttar Pradesh District Heritage">
+        <img id="district-hero-image" src="./varansi/shri%20kasi%20vishwanath/Shri%20Kashi%20Vishwanath%20Temple7.jpg" alt="Uttar Pradesh District Heritage" referrerpolicy="no-referrer" loading="lazy">
         <div class="district-hero-overlay">
             <div class="hero-tag" id="district-hero-tag">Uttar Pradesh • Dynamic District Explorer</div>
             <h1 id="district-hero-title">Varanasi</h1>
@@ -702,6 +702,10 @@
                 if (firstWithImage) {
                     const heroImg = document.getElementById('district-hero-image');
                     const heroFallback = getFallbackImageUrl('tourist_place');
+                    heroImg.loading = 'lazy';
+                    heroImg.setAttribute('loading', 'lazy');
+                    heroImg.referrerPolicy = 'no-referrer';
+                    heroImg.setAttribute('referrerpolicy', 'no-referrer');
                     heroImg.setAttribute('onerror', `this.onerror=null;this.src='${heroFallback}';`);
                     heroImg.src = firstWithImage.image_url;
                     heroImg.alt = `${currentDistrict} - ${firstWithImage.name || 'District Highlights'}`;
@@ -805,6 +809,9 @@
                     const fallbackImgUrl = getFallbackImageUrl(place.place_type || activePlaceType, place.category);
                     const img = document.createElement('img');
                     img.loading = 'lazy';
+                    img.setAttribute('loading', 'lazy');
+                    img.referrerPolicy = 'no-referrer';
+                    img.setAttribute('referrerpolicy', 'no-referrer');
                     img.alt = place.name || currentDistrict;
                     img.setAttribute('onerror', `this.onerror=null;this.src='${fallbackImgUrl}';`);
                     img.src =

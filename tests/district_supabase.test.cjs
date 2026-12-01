@@ -248,15 +248,18 @@ async function runApiGetDistrictTests() {
         return res;
     }
 
-    // 1. Cache HIT (count >= 5): returns { source: 'cache', places } without calling Serper Maps
-    const cachedFive = Array.from({ length: 5 }, (_, i) => ({
-        district: 'Agra',
-        place_type: 'tourist_place',
-        category: 'heritage_places',
-        name: `Agra Place ${i + 1}`,
-        image_url: 'https://example.com/cached.jpg',
-        rating: 4.7
-    }));
+    // 1. Complete Cache HIT (count >= 5 with >= 3 hotels & >= 3 restaurants): returns { source: 'cache', places } without calling Serper Maps or AI
+    const cachedFive = [
+        { district: 'Agra', place_type: 'tourist_place', category: 'heritage_places', name: 'Agra Place 1', image_url: 'https://example.com/cached1.jpg', rating: 4.9 },
+        { district: 'Agra', place_type: 'tourist_place', category: 'heritage_places', name: 'Agra Place 2', image_url: 'https://example.com/cached2.jpg', rating: 4.8 },
+        { district: 'Agra', place_type: 'tourist_place', category: 'sacred_places', name: 'Agra Place 3', image_url: 'https://example.com/cached3.jpg', rating: 4.7 },
+        { district: 'Agra', place_type: 'hotel', category: null, name: 'Agra Grand Hotel 1', image_url: 'https://example.com/h1.jpg', rating: 4.5 },
+        { district: 'Agra', place_type: 'hotel', category: null, name: 'Agra Grand Hotel 2', image_url: 'https://example.com/h2.jpg', rating: 4.4 },
+        { district: 'Agra', place_type: 'hotel', category: null, name: 'Agra Grand Hotel 3', image_url: 'https://example.com/h3.jpg', rating: 4.3 },
+        { district: 'Agra', place_type: 'restaurant', category: null, name: 'Pinch of Spice 1', image_url: 'https://example.com/r1.jpg', rating: 4.6 },
+        { district: 'Agra', place_type: 'restaurant', category: null, name: 'Pinch of Spice 2', image_url: 'https://example.com/r2.jpg', rating: 4.5 },
+        { district: 'Agra', place_type: 'restaurant', category: null, name: 'Pinch of Spice 3', image_url: 'https://example.com/r3.jpg', rating: 4.4 }
+    ];
     const cacheHitCalls = [];
     const hitRes = createMockRes();
 
@@ -267,6 +270,7 @@ async function runApiGetDistrictTests() {
             supabaseUrl: 'https://example.supabase.co',
             supabaseSecretKey: 'test-secret',
             serperApiKey: 'test-serper',
+            geminiApiKey: 'test-gemini',
             fetchImpl: async (url) => {
                 cacheHitCalls.push(url);
                 assert.ok(url.includes('/rest/v1/up_places?district=ilike.Agra'));
@@ -276,9 +280,9 @@ async function runApiGetDistrictTests() {
     );
 
     assert.strictEqual(hitRes.statusCode, 200);
-    assert.strictEqual(cacheHitCalls.length, 1, 'Cache hit should not call Serper Maps');
+    assert.strictEqual(cacheHitCalls.length, 1, 'Cache hit should not call Serper Maps or AI');
     assert.strictEqual(hitRes.body.source, 'cache');
-    assert.strictEqual(hitRes.body.places.length, 5);
+    assert.strictEqual(hitRes.body.places.length, 9);
 
     // 2. Cache MISS (count < 5): fetches 6 buckets from https://google.serper.dev/maps, strips junk, sets fallback image, upserts
     const missCalls = [];
@@ -293,6 +297,8 @@ async function runApiGetDistrictTests() {
             supabaseUrl: 'https://example.supabase.co',
             supabaseSecretKey: 'test-secret',
             serperApiKey: 'test-serper',
+            geminiApiKey: '',
+            groqApiKey: '',
             fetchImpl: async (url, options = {}) => {
                 missCalls.push(url);
                 if (url.includes('/rest/v1/up_places?district=ilike.Jhansi')) {
@@ -374,6 +380,43 @@ async function runApiGetDistrictTests() {
                         })
                     };
                 }
+                if (url === 'https://google.serper.dev/images') {
+                    const q = JSON.parse(options.body).q;
+                    if (q.includes('Jhansi Mandir')) {
+                        return {
+                            ok: true,
+                            status: 200,
+                            json: async () => ({
+                                images: [{ imageUrl: 'https://lh3.googleusercontent.com/jhansi-mandir-real.jpg' }]
+                            })
+                        };
+                    }
+                    return { ok: true, status: 200, json: async () => ({ images: [] }) };
+                }
+                if (url.startsWith('https://en.wikipedia.org/api/rest_v1/page/summary/')) {
+                    if (decodeURIComponent(url).includes('Rani Laxmibai Park Jhansi')) {
+                        return {
+                            ok: true,
+                            status: 200,
+                            json: async () => ({
+                                thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/rani-park.jpg' }
+                            })
+                        };
+                    }
+                    return { ok: false, status: 404, json: async () => ({}) };
+                }
+                if (url.startsWith('https://en.wikipedia.org/w/api.php')) {
+                    if (decodeURIComponent(url).includes('Rani Laxmibai Park')) {
+                        return {
+                            ok: true,
+                            status: 200,
+                            json: async () => ({
+                                query: { search: [{ title: 'Rani Laxmibai Park Jhansi' }] }
+                            })
+                        };
+                    }
+                    return { ok: true, status: 200, json: async () => ({ query: { search: [] } }) };
+                }
                 if (url === 'https://example.supabase.co/rest/v1/up_places?on_conflict=district,place_type,name') {
                     upsertedPayload = JSON.parse(options.body);
                     return { ok: true, status: 201, json: async () => upsertedPayload };
@@ -389,11 +432,193 @@ async function runApiGetDistrictTests() {
     assert.ok(Array.isArray(upsertedPayload) && upsertedPayload.length === 6, 'All junk items must be filtered leaving the 6 valid listings');
     const jhansiMandir = upsertedPayload.find((p) => p.name === 'Jhansi Mandir');
     assert.strictEqual(jhansiMandir.category, 'sacred_places');
-    assert.ok(jhansiMandir.image_url.startsWith('https://images.unsplash.com/'), 'Missing thumbnailUrl should use category fallback Unsplash image');
+    assert.strictEqual(jhansiMandir.image_url, 'https://lh3.googleusercontent.com/jhansi-mandir-real.jpg', 'Missing thumbnailUrl should fetch real photo from Serper /images');
+    const raniPark = upsertedPayload.find((p) => p.name === 'Rani Laxmibai Park');
+    assert.strictEqual(raniPark.image_url, 'https://upload.wikimedia.org/wikipedia/commons/rani-park.jpg', 'Wikipedia Search -> REST summary should fill photo when Serper /images is empty');
+    const parichhaDam = upsertedPayload.find((p) => p.name === 'Parichha Dam Lake');
+    assert.ok(parichhaDam.image_url.startsWith('https://images.unsplash.com/'), 'When Serper and Wikipedia both miss, fallback to category Unsplash image');
+    assert.ok(!parichhaDam.image_url.includes('1564507592333'), 'Must never reuse Taj Mahal fallback image across all cards');
     const jhansiFort = upsertedPayload.find((p) => p.name === 'Jhansi Fort');
     assert.strictEqual(jhansiFort.image_url, 'https://example.com/jhansi-fort.jpg', 'Existing thumbnailUrl should be preserved');
 
-    console.log('PASS: api/get-district.js supports Supabase cache-first, 6 Google Serper Maps buckets, junk filter, and upsert');
+    // 3. Jaipur 0 hotels & 0 restaurants (Supabase + Serper both return 0 stays/restaurants) -> Gemini 2.5 Flash PRIMARY generates 6 hotels & 6 restaurants with Wikipedia/distinct images, Maps URLs, and upserts to Supabase
+    const jaipurRes = createMockRes();
+    let jaipurGeminiConfig = null;
+    let jaipurGroqCalled = false;
+    let jaipurUpserted = null;
+    await getDistrictHandler(
+        { method: 'GET', query: { name: 'jaipur' } },
+        jaipurRes,
+        {
+            supabaseUrl: 'https://example.supabase.co',
+            supabaseSecretKey: 'test-secret',
+            serperApiKey: 'test-serper',
+            geminiApiKey: 'test-gemini-key',
+            groqApiKey: 'test-groq-key',
+            bypassModelCache: true,
+            fetchImpl: async (url, options = {}) => {
+                if (url.includes('/rest/v1/up_places?district=ilike.Jaipur')) {
+                    return { ok: true, status: 200, json: async () => [] };
+                }
+                if (url === 'https://google.serper.dev/maps') {
+                    const parsed = JSON.parse(options.body);
+                    if (parsed.q.includes('historical fort')) {
+                        return { ok: true, status: 200, json: async () => ({ places: [{ title: 'Hawa Mahal', address: 'Badi Choupad, Jaipur', rating: 4.7 }] }) };
+                    }
+                    // Hotels and Restaurants buckets return empty [] from Serper!
+                    return { ok: true, status: 200, json: async () => ({ places: [] }) };
+                }
+                if (url === 'https://google.serper.dev/images') {
+                    return { ok: true, status: 200, json: async () => ({ images: [] }) };
+                }
+                if (url.startsWith('https://en.wikipedia.org/api/rest_v1/page/summary/Hawa')) {
+                    return { ok: true, status: 200, json: async () => ({ thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/hawa-mahal.jpg' } }) };
+                }
+                if (url.startsWith('https://en.wikipedia.org/api/rest_v1/page/summary/') || url.startsWith('https://en.wikipedia.org/w/api.php')) {
+                    return { ok: true, status: 200, json: async () => ({ query: { search: [] } }) };
+                }
+                if (url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=test-gemini-key')) {
+                    jaipurGeminiConfig = JSON.parse(options.body).generationConfig;
+                    return {
+                        ok: true,
+                        status: 200,
+                        json: async () => ({
+                            candidates: [
+                                {
+                                    content: {
+                                        parts: [
+                                            {
+                                                text: JSON.stringify({
+                                                    hotels: Array.from({ length: 6 }, (_, i) => ({
+                                                        name: `Jaipur Heritage Stay ${i + 1}`,
+                                                        area: 'Bani Park',
+                                                        address: `Road ${i + 1}, Bani Park, Jaipur 302016`,
+                                                        basic_info: `Popular budget stay #${i + 1} (~₹1,500/night)`,
+                                                        rating: 4.5 - i * 0.05
+                                                    })),
+                                                    restaurants: Array.from({ length: 6 }, (_, i) => ({
+                                                        name: `Jaipur Spice Cafe ${i + 1}`,
+                                                        area: 'MI Road',
+                                                        address: `MI Road, Jaipur 302001`,
+                                                        basic_info: `Authentic Rajasthani thali & snacks #${i + 1}`,
+                                                        rating: 4.6 - i * 0.05
+                                                    }))
+                                                })
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        })
+                    };
+                }
+                if (url.startsWith('https://api.groq.com')) {
+                    jaipurGroqCalled = true;
+                    throw new Error('Groq should not be called when primary Gemini 2.5 Flash succeeds');
+                }
+                if (url === 'https://example.supabase.co/rest/v1/up_places?on_conflict=district,place_type,name') {
+                    jaipurUpserted = JSON.parse(options.body);
+                    return { ok: true, status: 201, json: async () => jaipurUpserted };
+                }
+                throw new Error(`Unexpected URL in Jaipur stays/food fallback test: ${url}`);
+            }
+        }
+    );
+
+    assert.strictEqual(jaipurRes.statusCode, 200);
+    assert.strictEqual(jaipurGroqCalled, false, 'Gemini 2.5 Flash primary should handle stays & restaurants without calling Groq');
+    assert.strictEqual(jaipurGeminiConfig.responseMimeType, 'application/json');
+    assert.strictEqual(jaipurGeminiConfig.maxOutputTokens, 4096);
+    assert.ok(Array.isArray(jaipurUpserted) && jaipurUpserted.length >= 12, 'Gemini-generated hotels & restaurants must be upserted into Supabase up_places');
+    const jaipurHotels = jaipurRes.body.places.filter((p) => p.place_type === 'hotel');
+    const jaipurRestaurants = jaipurRes.body.places.filter((p) => p.place_type === 'restaurant');
+    assert.strictEqual(jaipurHotels.length, 6, 'Gemini must generate 6 hotels when < 3 exist');
+    assert.strictEqual(jaipurRestaurants.length, 6, 'Gemini must generate 6 restaurants when < 3 exist');
+    assert.ok(jaipurHotels.every((h) => h.google_maps_url && h.google_maps_url.includes('google.com/maps')), 'Every AI hotel must include a Google Maps URL');
+    assert.ok(jaipurRestaurants.every((r) => r.google_maps_url && r.google_maps_url.includes('google.com/maps')), 'Every AI restaurant must include a Google Maps URL');
+    assert.strictEqual(new Set(jaipurHotels.map((h) => h.image_url)).size, 6, 'All 6 fallback hotels must have distinct Unsplash photos (no duplicates)');
+    assert.strictEqual(new Set(jaipurRestaurants.map((r) => r.image_url)).size, 6, 'All 6 fallback restaurants must have distinct Unsplash photos (no duplicates)');
+
+    // 4. Partial cache (< 3 hotels OR < 3 restaurants, e.g. Kasol with 5 attractions + 1 hotel + 1 restaurant) triggers Gemini backfill + Supabase upsert
+    const kasolRes = createMockRes();
+    let kasolUpserted = null;
+    await getDistrictHandler(
+        { method: 'GET', query: { name: 'kasol' } },
+        kasolRes,
+        {
+            supabaseUrl: 'https://example.supabase.co',
+            supabaseSecretKey: 'test-secret',
+            serperApiKey: '',
+            geminiApiKey: 'test-gemini-key',
+            groqApiKey: '',
+            fetchImpl: async (url, options = {}) => {
+                if (url.includes('/rest/v1/up_places?district=ilike.Kasol')) {
+                    return {
+                        ok: true,
+                        status: 200,
+                        json: async () => [
+                            { district: 'Kasol', place_type: 'tourist_place', name: 'Parvati River' },
+                            { district: 'Kasol', place_type: 'tourist_place', name: 'Chalal Trail' },
+                            { district: 'Kasol', place_type: 'tourist_place', name: 'Manikaran Sahib' },
+                            { district: 'Kasol', place_type: 'tourist_place', name: 'Tosh Village' },
+                            { district: 'Kasol', place_type: 'tourist_place', name: 'Kheerganga Trek' },
+                            { district: 'Kasol', place_type: 'hotel', name: 'Existing Stay Only 1' },
+                            { district: 'Kasol', place_type: 'restaurant', name: 'Existing Cafe Only 1' }
+                        ]
+                    };
+                }
+                if (url.startsWith('https://en.wikipedia.org/')) {
+                    return { ok: true, status: 200, json: async () => ({ query: { search: [] } }) };
+                }
+                if (url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=test-gemini-key')) {
+                    return {
+                        ok: true,
+                        status: 200,
+                        json: async () => ({
+                            candidates: [
+                                {
+                                    content: {
+                                        parts: [
+                                            {
+                                                text: JSON.stringify({
+                                                    hotels: Array.from({ length: 6 }, (_, i) => ({
+                                                        name: `Kasol Hostel ${i + 1}`,
+                                                        area: 'Chalal Road',
+                                                        address: `Chalal Road, Kasol 175105`,
+                                                        basic_info: `Riverside backpacker stay (~₹800/night)`,
+                                                        rating: 4.5
+                                                    })),
+                                                    restaurants: Array.from({ length: 6 }, (_, i) => ({
+                                                        name: `Kasol Cafe ${i + 1}`,
+                                                        area: 'Old Kasol',
+                                                        address: `Main Market, Kasol 175105`,
+                                                        basic_info: `Israeli & Himachali cafe (~₹300/person)`,
+                                                        rating: 4.6
+                                                    }))
+                                                })
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        })
+                    };
+                }
+                if (url === 'https://example.supabase.co/rest/v1/up_places?on_conflict=district,place_type,name') {
+                    kasolUpserted = JSON.parse(options.body);
+                    return { ok: true, status: 201, json: async () => kasolUpserted };
+                }
+                throw new Error(`Unexpected URL in Kasol partial-cache backfill test: ${url}`);
+            }
+        }
+    );
+
+    assert.strictEqual(kasolRes.statusCode, 200);
+    assert.ok(kasolRes.body.places.filter((p) => p.place_type === 'hotel').length >= 6);
+    assert.ok(kasolRes.body.places.filter((p) => p.place_type === 'restaurant').length >= 6);
+    assert.strictEqual(kasolUpserted.length, 12, 'Should upsert 6 Gemini hotels + 6 Gemini restaurants when < 3 existed in Supabase');
+
+    console.log('PASS: api/get-district.js supports Supabase cache-first (3+ stays/restaurants), Gemini 2.5 Flash primary, Serper, Wikipedia images & AI backfill');
 }
 
 async function runDistrictHtmlTests() {
@@ -658,8 +883,13 @@ async function runDistrictHtmlTests() {
             'Star icon / rating text should render exactly once per card'
         );
 
-        // Verify Unsplash onerror fallback attribute and runtime error swap on card <img>
+        // Verify Unsplash onerror fallback attribute, referrerpolicy="no-referrer", loading="lazy" and runtime error swap on card <img>
+        const heroImg = doc.getElementById('district-hero-image');
+        assert.strictEqual(heroImg.getAttribute('referrerpolicy'), 'no-referrer');
+        assert.strictEqual(heroImg.getAttribute('loading'), 'lazy');
         const cardImg = cards[0].querySelector('.place-card-image img');
+        assert.strictEqual(cardImg.getAttribute('referrerpolicy'), 'no-referrer');
+        assert.strictEqual(cardImg.getAttribute('loading'), 'lazy');
         assert.ok(
             cardImg.getAttribute('onerror') && cardImg.getAttribute('onerror').includes('images.unsplash.com'),
             'Card <img> must declare an Unsplash onerror fallback'

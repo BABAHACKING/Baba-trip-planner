@@ -2,13 +2,36 @@ const {
     sendJson,
     setCorsHeaders,
     extractRequestParams,
-    getCategoryFallbackImage
+    toTitleCase,
+    getCategoryFallbackImage,
+    buildGoogleMapsSearchUrl,
+    upsertPlacesToSupabase,
+    fetchRealImage,
+    fetchSerperMapsBucket,
+    mergeAndDeduplicatePlaces
 } = require('./_placesHelpers');
 
-const GROQ_CHAT_COMPLETIONS_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const {
+    GROQ_CHAT_COMPLETIONS_URL,
+    GROQ_MODELS_URL,
+    GEMINI_GENERATE_URL,
+    NON_CHAT_MODEL_PATTERN,
+    GEMINI_MAX_OUTPUT_TOKENS,
+    GROQ_LLAMA_MAX_TOKENS,
+    GROQ_QWEN_MAX_TOKENS,
+    getMaxTokensForModel,
+    extractJsonFromText,
+    resetCachedGroqModel,
+    rankGroqChatModels,
+    selectPreferredGroqModel,
+    resolveActiveGroqModel,
+    callGeminiFallback,
+    generateStructuredJsonWithFallback
+} = require('./_aiClient');
+
 const OPEN_METEO_GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const MIN_REAL_PLACES_THRESHOLD = 3;
 
 function clampInt(value, min, max, fallback) {
     const num = parseInt(value, 10);
@@ -22,44 +45,154 @@ function toPositiveNumber(value, fallback = null) {
     return Math.round(num);
 }
 
-async function fetchSupabaseRealPlaces(fetchFn, supabaseUrl, supabaseSecretKey, destination) {
-    if (!supabaseUrl || !supabaseSecretKey || !destination) {
-        return [];
-    }
-    try {
-        const cleanUrl = String(supabaseUrl).replace(/\/+$/, '');
-        const queryUrl =
-            `${cleanUrl}/rest/v1/up_places` +
-            `?district=ilike.${encodeURIComponent(destination)}` +
-            `&order=rating.desc.nullslast&select=*`;
+function buildPlanTripSerperBuckets(destination) {
+    return [
+        {
+            placeType: 'tourist_place',
+            limit: 6,
+            query: `top tourist places in ${destination} India`
+        },
+        {
+            placeType: 'hotel',
+            limit: 4,
+            query: `best hotels in ${destination} India`
+        },
+        {
+            placeType: 'restaurant',
+            limit: 4,
+            query: `best restaurants cafes in ${destination} India`
+        }
+    ];
+}
 
-        const res = await fetchFn(queryUrl, {
-            method: 'GET',
-            headers: {
-                apikey: supabaseSecretKey,
-                Authorization: `Bearer ${supabaseSecretKey}`,
-                Accept: 'application/json'
+function selectGroupedRealPlaces(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const tourists = list.filter((r) => (r.place_type || 'tourist_place') === 'tourist_place').slice(0, 10);
+    const hotels = list.filter((r) => r.place_type === 'hotel').slice(0, 6);
+    const restaurants = list.filter((r) => r.place_type === 'restaurant').slice(0, 6);
+    const usedFallbacks = new Set();
+
+    return [...tourists, ...hotels, ...restaurants].map((place, idx) => ({
+        ...place,
+        image_url:
+            place.image_url && String(place.image_url).trim()
+                ? String(place.image_url).trim()
+                : getCategoryFallbackImage(
+                      place.place_type,
+                      place.category,
+                      `${idx}|${place.name || ''}`,
+                      usedFallbacks
+                  )
+    }));
+}
+
+async function fetchSupabaseRealPlaces(
+    fetchFn,
+    supabaseUrl,
+    supabaseSecretKey,
+    destination,
+    serperApiKey = ''
+) {
+    if (!destination) return [];
+
+    const normalizedDestination = toTitleCase(destination);
+    let existingRows = [];
+
+    if (supabaseUrl && supabaseSecretKey) {
+        try {
+            const cleanUrl = String(supabaseUrl).replace(/\/+$/, '');
+            const queryUrl =
+                `${cleanUrl}/rest/v1/up_places` +
+                `?district=ilike.${encodeURIComponent(normalizedDestination)}` +
+                `&order=rating.desc.nullslast&select=*`;
+
+            const res = await fetchFn(queryUrl, {
+                method: 'GET',
+                headers: {
+                    apikey: supabaseSecretKey,
+                    Authorization: `Bearer ${supabaseSecretKey}`,
+                    Accept: 'application/json'
+                }
+            });
+
+            if (!res.ok) {
+                const dbErrText = await res.text().catch(() => '');
+                console.error(
+                    `Supabase up_places query failed (${res.status}) for "${normalizedDestination}":`,
+                    dbErrText
+                );
+            } else {
+                const rows = await res.json().catch(() => []);
+                if (Array.isArray(rows)) {
+                    existingRows = rows;
+                }
+            }
+        } catch (err) {
+            console.error(
+                `Supabase real places lookup error for "${normalizedDestination}":`,
+                err && err.message ? err.message : err
+            );
+        }
+    }
+
+    if (existingRows.length >= MIN_REAL_PLACES_THRESHOLD || !serperApiKey) {
+        return selectGroupedRealPlaces(existingRows);
+    }
+
+    try {
+        const usedFallbacks = new Set();
+        const buckets = buildPlanTripSerperBuckets(normalizedDestination);
+        const bucketResults = await Promise.all(
+            buckets.map((bucket) =>
+                fetchSerperMapsBucket(fetchFn, serperApiKey, bucket, normalizedDestination, {
+                    includeCategory: false,
+                    useFallbackImage: true,
+                    usedFallbacks,
+                    addressFallback: `${normalizedDestination}, India`
+                })
+            )
+        );
+
+        bucketResults.forEach((result, idx) => {
+            if (!result.ok) {
+                console.error(
+                    `Serper Maps lookup failed (${result.status}) for "${buckets[idx].query}":`,
+                    result.details || ''
+                );
             }
         });
 
-        if (!res.ok) return [];
-        const rows = await res.json().catch(() => []);
-        if (!Array.isArray(rows)) return [];
+        const freshPlaces = mergeAndDeduplicatePlaces(bucketResults.flatMap((r) => r.places));
+        if (freshPlaces.length === 0) {
+            return selectGroupedRealPlaces(existingRows);
+        }
 
-        const tourists = rows.filter((r) => (r.place_type || 'tourist_place') === 'tourist_place').slice(0, 10);
-        const hotels = rows.filter((r) => r.place_type === 'hotel').slice(0, 6);
-        const restaurants = rows.filter((r) => r.place_type === 'restaurant').slice(0, 6);
+        let persistedPlaces = freshPlaces;
+        if (supabaseUrl && supabaseSecretKey) {
+            try {
+                persistedPlaces = await upsertPlacesToSupabase(
+                    fetchFn,
+                    supabaseUrl,
+                    supabaseSecretKey,
+                    freshPlaces
+                );
+            } catch (upsertErr) {
+                console.error(
+                    `Supabase auto-fill upsert failed for "${normalizedDestination}":`,
+                    upsertErr && upsertErr.message ? upsertErr.message : upsertErr,
+                    upsertErr && upsertErr.details ? upsertErr.details : ''
+                );
+                persistedPlaces = freshPlaces;
+            }
+        }
 
-        return [...tourists, ...hotels, ...restaurants].map((place) => ({
-            ...place,
-            image_url:
-                place.image_url && String(place.image_url).trim()
-                    ? String(place.image_url).trim()
-                    : getCategoryFallbackImage(place.place_type, place.category)
-        }));
-    } catch (err) {
-        console.warn('Supabase real places lookup skipped:', err && err.message ? err.message : err);
-        return [];
+        return selectGroupedRealPlaces(mergeAndDeduplicatePlaces(persistedPlaces, existingRows));
+    } catch (serperErr) {
+        console.error(
+            `Serper Maps auto-fill error for "${normalizedDestination}":`,
+            serperErr && serperErr.message ? serperErr.message : serperErr
+        );
+        return selectGroupedRealPlaces(existingRows);
     }
 }
 
@@ -78,7 +211,11 @@ async function fetchLiveWeather(fetchFn, destination) {
                 ? geoJson.results[0]
                 : null;
 
-        if (!firstResult || !Number.isFinite(Number(firstResult.latitude)) || !Number.isFinite(Number(firstResult.longitude))) {
+        if (
+            !firstResult ||
+            !Number.isFinite(Number(firstResult.latitude)) ||
+            !Number.isFinite(Number(firstResult.longitude))
+        ) {
             return { available: false, location: destination, daily: [] };
         }
 
@@ -171,7 +308,8 @@ function buildGroqMessages({
     const totalGroupCap = budgetPerPerson * people;
 
     const systemPrompt = `You are an expert Indian budget travel planner who builds realistic, pocket-friendly itineraries in INR (₹).
-You MUST return strictly valid JSON matching the exact schema requested, with realistic costs so that totalPerPerson NEVER exceeds ${budgetPerPerson} INR (${totalGroupCap} INR total for ${people} people).`;
+Return ONLY raw valid JSON (starting with "{" and ending with "}", with no markdown code fences or prose outside the JSON) matching the exact schema requested, with realistic costs so that totalPerPerson NEVER exceeds ${budgetPerPerson} INR (${totalGroupCap} INR total for ${people} people).
+Keep every text description crisp and concise (1-2 short sentences maximum per field).`;
 
     const userPrompt = `Plan a ${days}-day trip from ${startingCity} to ${destination}, India.
 
@@ -187,7 +325,7 @@ Traveler Profile:
 Live Open-Meteo 5-Day Weather (${weather.location || destination}):
 ${weatherLines}
 
-Verified Local Database Places for ${destination} (prioritize these exact names in days/foodSpot/stayTip whenever relevant):
+Verified Local Database Places for ${destination} (prioritize these exact landmark, stay, and restaurant names whenever relevant):
 Tourist Places:
 ${realAttractions || 'None cached — recommend top real landmarks in ' + destination}
 
@@ -224,14 +362,38 @@ Return a single JSON object with EXACTLY these top-level keys:
       "morning": "Morning activities and transit timing",
       "afternoon": "Afternoon sightseeing matching ${vibe}",
       "evening": "Evening spots / sunset / market walk",
+      "places": [
+        {
+          "name": "Exact famous monument, temple, fort, lake, or market visited on Day 1",
+          "area": "Neighborhood or landmark area",
+          "description": "1-sentence highlight"
+        }
+      ],
+      "restaurant": {
+        "name": "Popular local restaurant, cafe, or dhaba for Day 1",
+        "dish": "Must-try signature dish or thali",
+        "pricePerPerson": 250,
+        "area": "Street or neighborhood"
+      },
       "foodSpot": "Recommended restaurant/eatery with est. ₹ meal cost",
       "stayTip": "Recommended hotel/hostel or checkout tip"
+    }
+  ],
+  "recommendedPlaces": [
+    {
+      "name": "Exact attraction or hotel name in ${destination}",
+      "place_type": "tourist_place or hotel",
+      "area": "Neighborhood or landmark area",
+      "description": "1-sentence highlight of why to visit or stay"
     }
   ]
 }
 
 Important rules:
+- Output ONLY raw valid JSON (no markdown fences, no introductory or trailing text).
 - Provide exactly ${days} items in "days" (day 1 through day ${days}).
+- For every day in "days", ALWAYS include 2-3 real places in "places" (each object with "name", "area", "description") visited on that specific day AND a "restaurant" object ("name", "dish", "pricePerPerson", "area") for that specific day.
+- Include "recommendedPlaces" with top tourist spots and budget stays in ${destination}.
 - Ensure all values inside "budgetBreakdown" are integers in INR (₹), with transport + stay + food + activities + buffer = totalPerPerson <= ${budgetPerPerson}, and totalGroup = totalPerPerson * ${people}.
 - Never invent unrealistically cheap flights; suggest trains/Volvo buses when budget is tight.`;
 
@@ -241,7 +403,24 @@ Important rules:
     ];
 }
 
-function normalizeItineraryPayload(raw, { days, people, budgetPerPerson }) {
+function parseFoodSpotFallback(foodSpotText, destination, fallbackPrice) {
+    const raw = String(foodSpotText || '').trim();
+    const priceMatch = raw.match(/₹\s*([\d,]+)/);
+    const extractedPrice = priceMatch ? parseInt(priceMatch[1].replace(/,/g, ''), 10) : fallbackPrice;
+    const cleanedName = raw
+        .replace(/\([^)]*\)/g, '')
+        .replace(/₹[\d,]+/g, '')
+        .trim();
+
+    return {
+        name: cleanedName || `${destination} Local Diner`,
+        dish: 'Popular regional thali & local specials',
+        pricePerPerson: Number.isFinite(extractedPrice) && extractedPrice > 0 ? extractedPrice : fallbackPrice,
+        area: destination || ''
+    };
+}
+
+function normalizeItineraryPayload(raw, { days, people, budgetPerPerson, destination = '' }) {
     const parsed = raw && typeof raw === 'object' ? raw : {};
 
     const rawBudget = parsed.budgetBreakdown && typeof parsed.budgetBreakdown === 'object' ? parsed.budgetBreakdown : {};
@@ -287,20 +466,75 @@ function normalizeItineraryPayload(raw, { days, people, budgetPerPerson }) {
         notes: String((item && item.notes) || '').trim()
     }));
 
+    const defaultMealCost = Math.max(150, Math.round((food || budgetPerPerson * 0.2) / Math.max(1, days) / 2));
     const rawDays = Array.isArray(parsed.days) ? parsed.days : [];
     const normalizedDays = [];
     for (let i = 0; i < days; i++) {
         const d = rawDays[i] && typeof rawDays[i] === 'object' ? rawDays[i] : {};
+
+        const rawDayPlaces = Array.isArray(d.places) ? d.places : [];
+        const dayPlaces = rawDayPlaces
+            .filter((p) => p && typeof p === 'object' && String(p.name || '').trim())
+            .slice(0, 3)
+            .map((p) => {
+                const name = String(p.name).trim();
+                const area = String(p.area || destination || '').trim();
+                return {
+                    name,
+                    area,
+                    description: String(p.description || p.basic_info || '').trim(),
+                    image_url: p.image_url ? String(p.image_url).trim() : null,
+                    google_maps_url:
+                        p.google_maps_url || buildGoogleMapsSearchUrl(name, destination, area)
+                };
+            });
+
+        const rawRest = d.restaurant && typeof d.restaurant === 'object' ? d.restaurant : null;
+        const restaurantBase =
+            rawRest && String(rawRest.name || '').trim()
+                ? {
+                      name: String(rawRest.name).trim(),
+                      dish: String(rawRest.dish || 'Local specialty platter').trim(),
+                      pricePerPerson: toPositiveNumber(rawRest.pricePerPerson, defaultMealCost),
+                      area: String(rawRest.area || destination || '').trim()
+                  }
+                : parseFoodSpotFallback(d.foodSpot, destination, defaultMealCost);
+
+        const restaurant = {
+            ...restaurantBase,
+            google_maps_url:
+                (rawRest && rawRest.google_maps_url) ||
+                buildGoogleMapsSearchUrl(restaurantBase.name, destination, restaurantBase.area)
+        };
+
         normalizedDays.push({
             day: clampInt(d.day, 1, days, i + 1),
             title: String(d.title || `Day ${i + 1} Exploration`).trim(),
             morning: String(d.morning || 'Explore key morning attractions and local surroundings.').trim(),
             afternoon: String(d.afternoon || 'Visit main heritage/nature spots nearby.').trim(),
             evening: String(d.evening || 'Relax at popular evening viewpoint or local bazaar.').trim(),
-            foodSpot: String(d.foodSpot || 'Local popular eatery serving regional specialties.').trim(),
+            places: dayPlaces,
+            restaurant,
+            foodSpot:
+                String(d.foodSpot || '').trim() ||
+                `${restaurant.name} — ${restaurant.dish} (~₹${restaurant.pricePerPerson})`,
             stayTip: String(d.stayTip || 'Budget-friendly central stay close to transit.').trim()
         });
     }
+
+    const rawRecommended = Array.isArray(parsed.recommendedPlaces) ? parsed.recommendedPlaces : [];
+    const normalizedRecommended = rawRecommended
+        .filter((p) => p && typeof p === 'object' && String(p.name || '').trim())
+        .slice(0, 10)
+        .map((p) => {
+            const rawType = String(p.place_type || 'tourist_place').trim().toLowerCase();
+            return {
+                name: String(p.name).trim(),
+                place_type: rawType === 'hotel' ? 'hotel' : rawType === 'restaurant' ? 'restaurant' : 'tourist_place',
+                area: String(p.area || '').trim(),
+                description: String(p.description || '').trim()
+            };
+        });
 
     return {
         summary: String(parsed.summary || '').trim(),
@@ -314,8 +548,214 @@ function normalizeItineraryPayload(raw, { days, people, budgetPerPerson }) {
             totalPerPerson,
             totalGroup
         },
-        days: normalizedDays
+        days: normalizedDays,
+        recommendedPlaces: normalizedRecommended
     };
+}
+
+function buildFallbackRealPlacesFromItinerary(itinerary, normalizedDestination) {
+    const recList =
+        itinerary && Array.isArray(itinerary.recommendedPlaces) ? itinerary.recommendedPlaces : [];
+    const usedFallbacks = new Set();
+
+    const mapped = recList
+        .filter((p) => p && p.name)
+        .map((p, idx) => {
+            const area = p.area || normalizedDestination;
+            const placeType = p.place_type || 'tourist_place';
+            return {
+                district: normalizedDestination,
+                place_type: placeType,
+                name: p.name,
+                area,
+                address: `${area}, ${normalizedDestination}, India`,
+                basic_info:
+                    p.description ||
+                    `${placeType === 'hotel' ? 'Recommended budget stay' : 'Popular attraction'} in ${normalizedDestination}`,
+                description: p.description || '',
+                image_url: getCategoryFallbackImage(placeType, null, `${idx}|${p.name}`, usedFallbacks),
+                google_maps_url: buildGoogleMapsSearchUrl(p.name, normalizedDestination),
+                latitude: null,
+                longitude: null,
+                rating: null,
+                rating_count: null,
+                source: 'ai_recommended'
+            };
+        });
+
+    if (mapped.length > 0) {
+        return mapped;
+    }
+
+    const daysList = itinerary && Array.isArray(itinerary.days) ? itinerary.days : [];
+    const fromDays = daysList.slice(0, 4).map((d, idx) => {
+        const firstDayPlace = Array.isArray(d.places) && d.places[0] ? d.places[0] : null;
+        const name =
+            (firstDayPlace && firstDayPlace.name) ||
+            d.title ||
+            `${normalizedDestination} Sightseeing Day ${idx + 1}`;
+        return {
+            district: normalizedDestination,
+            place_type: 'tourist_place',
+            name,
+            area: (firstDayPlace && firstDayPlace.area) || normalizedDestination,
+            address: `${normalizedDestination}, India`,
+            basic_info:
+                (firstDayPlace && firstDayPlace.description) ||
+                d.morning ||
+                d.afternoon ||
+                `Top stop in ${normalizedDestination}`,
+            description: d.morning || '',
+            image_url:
+                (firstDayPlace && firstDayPlace.image_url) ||
+                getCategoryFallbackImage('tourist_place', null, `${idx}|${name}`, usedFallbacks),
+            google_maps_url: buildGoogleMapsSearchUrl(name, normalizedDestination),
+            latitude: null,
+            longitude: null,
+            rating: null,
+            rating_count: null,
+            source: 'ai_recommended'
+        };
+    });
+
+    if (fromDays.length > 0) {
+        return fromDays;
+    }
+
+    return [
+        {
+            district: normalizedDestination,
+            place_type: 'tourist_place',
+            name: `${normalizedDestination} City Center & Sightseeing`,
+            area: normalizedDestination,
+            address: `${normalizedDestination}, India`,
+            basic_info: `Explore major landmarks and local markets in ${normalizedDestination}.`,
+            description: `Explore ${normalizedDestination}.`,
+            image_url: getCategoryFallbackImage('tourist_place', null, normalizedDestination, usedFallbacks),
+            google_maps_url: buildGoogleMapsSearchUrl(`${normalizedDestination} tourist places`, ''),
+            latitude: null,
+            longitude: null,
+            rating: null,
+            rating_count: null,
+            source: 'ai_recommended'
+        }
+    ];
+}
+
+function isNonUnsplashPhoto(url) {
+    const clean = String(url || '').trim();
+    return Boolean(clean && clean.startsWith('http') && !clean.includes('images.unsplash.com/'));
+}
+
+async function enrichItineraryDays({ itinerary, destination, realPlaces, fetchFn, serperApiKey }) {
+    if (!itinerary || !Array.isArray(itinerary.days)) return itinerary;
+
+    const realAttractions = (Array.isArray(realPlaces) ? realPlaces : []).filter(
+        (p) => p && (p.place_type || 'tourist_place') === 'tourist_place'
+    );
+    const recAttractions = (Array.isArray(itinerary.recommendedPlaces) ? itinerary.recommendedPlaces : []).filter(
+        (p) => p && (p.place_type || 'tourist_place') === 'tourist_place'
+    );
+
+    const existingImageByName = new Map();
+    for (const p of Array.isArray(realPlaces) ? realPlaces : []) {
+        if (p && p.name && isNonUnsplashPhoto(p.image_url)) {
+            existingImageByName.set(String(p.name).trim().toLowerCase(), p.image_url);
+        }
+    }
+
+    const usedFallbacks = new Set();
+    const requestImageMemo = new Map();
+    const fallbackPool = realAttractions.length > 0 ? realAttractions : recAttractions;
+    let fallbackCursor = 0;
+
+    async function resolvePlacePhoto(name, type, seedKey) {
+        const normalizedKey = `${type}|${String(name || '').trim().toLowerCase()}`;
+        if (existingImageByName.has(String(name || '').trim().toLowerCase())) {
+            return existingImageByName.get(String(name || '').trim().toLowerCase());
+        }
+        if (requestImageMemo.has(normalizedKey)) {
+            return requestImageMemo.get(normalizedKey);
+        }
+        const photoUrl = await fetchRealImage(name, destination, type, {
+            fetchFn,
+            serperApiKey,
+            seed: seedKey,
+            usedFallbacks
+        });
+        requestImageMemo.set(normalizedKey, photoUrl);
+        return photoUrl;
+    }
+
+    await Promise.all(
+        itinerary.days.map(async (day, dayIdx) => {
+            if (!Array.isArray(day.places) || day.places.length === 0) {
+                const synthesized = [];
+                if (fallbackPool.length > 0) {
+                    const count = Math.min(2, fallbackPool.length);
+                    for (let j = 0; j < count; j++) {
+                        const pick = fallbackPool[fallbackCursor % fallbackPool.length];
+                        fallbackCursor += 1;
+                        if (pick && pick.name && !synthesized.some((s) => s.name === pick.name)) {
+                            synthesized.push({
+                                name: pick.name,
+                                area: pick.area || destination,
+                                description:
+                                    pick.description ||
+                                    pick.basic_info ||
+                                    `Key sightseeing stop in ${destination}`,
+                                image_url: isNonUnsplashPhoto(pick.image_url) ? pick.image_url : null,
+                                google_maps_url:
+                                    pick.google_maps_url || buildGoogleMapsSearchUrl(pick.name, destination, pick.area)
+                            });
+                        }
+                    }
+                }
+                if (synthesized.length === 0) {
+                    synthesized.push({
+                        name: day.title || `${destination} Highlights`,
+                        area: destination,
+                        description: day.morning || day.afternoon || `Explore ${destination}`,
+                        image_url: null,
+                        google_maps_url: buildGoogleMapsSearchUrl(
+                            day.title || `${destination} sightseeing`,
+                            destination
+                        )
+                    });
+                }
+                day.places = synthesized;
+            }
+
+            await Promise.all(
+                day.places.map(async (place, placeIdx) => {
+                    if (!isNonUnsplashPhoto(place.image_url)) {
+                        place.image_url = await resolvePlacePhoto(
+                            place.name,
+                            'tourist_place',
+                            `day-${dayIdx}-place-${placeIdx}-${place.name}`
+                        );
+                    }
+                    place.google_maps_url =
+                        place.google_maps_url || buildGoogleMapsSearchUrl(place.name, destination, place.area);
+                })
+            );
+
+            if (day.restaurant && day.restaurant.name) {
+                day.restaurant.google_maps_url =
+                    day.restaurant.google_maps_url ||
+                    buildGoogleMapsSearchUrl(day.restaurant.name, destination, day.restaurant.area);
+                if (!isNonUnsplashPhoto(day.restaurant.image_url)) {
+                    day.restaurant.image_url = await resolvePlacePhoto(
+                        day.restaurant.name,
+                        'restaurant',
+                        `day-${dayIdx}-rest-${day.restaurant.name}`
+                    );
+                }
+            }
+        })
+    );
+
+    return itinerary;
 }
 
 async function handler(req, res, deps = {}) {
@@ -330,8 +770,8 @@ async function handler(req, res, deps = {}) {
     }
 
     const params = extractRequestParams(req);
-    const startingCity = String(params.startingCity || '').trim();
-    const destination = String(params.destination || '').trim();
+    const startingCity = toTitleCase(params.startingCity || '');
+    const destination = toTitleCase(params.destination || '');
     const days = clampInt(params.days, 1, 7, 3);
     const people = clampInt(params.people, 1, 50, 2);
     const budgetPerPerson = toPositiveNumber(params.budgetPerPerson, null);
@@ -348,13 +788,20 @@ async function handler(req, res, deps = {}) {
         return sendJson(res, 400, { error: 'budgetPerPerson must be a positive INR amount.' });
     }
 
-    const groqApiKey = deps.groqApiKey ?? process.env.GROQ_API_KEY;
+    const rawGroqKey = deps.groqApiKey ?? process.env.GROQ_API_KEY;
+    const groqApiKey = String(rawGroqKey || '').trim().replace(/^['"]|['"]$/g, '');
+    const rawGeminiKey = deps.geminiApiKey ?? process.env.GEMINI_API_KEY;
+    const geminiApiKey = String(rawGeminiKey || '').trim().replace(/^['"]|['"]$/g, '');
+    const rawSerperKey = deps.serperApiKey ?? process.env.SERPER_API_KEY;
+    const serperApiKey = String(rawSerperKey || '').trim().replace(/^['"]|['"]$/g, '');
     const supabaseUrl = deps.supabaseUrl ?? process.env.SUPABASE_URL;
     const supabaseSecretKey = deps.supabaseSecretKey ?? process.env.SUPABASE_SECRET_KEY;
     const fetchFn = deps.fetchImpl || global.fetch;
 
-    if (!groqApiKey) {
-        return sendJson(res, 500, { error: 'GROQ_API_KEY environment variable is not configured.' });
+    if (!groqApiKey && !geminiApiKey) {
+        return sendJson(res, 500, {
+            error: 'Neither GROQ_API_KEY nor GEMINI_API_KEY environment variable is configured.'
+        });
     }
     if (typeof fetchFn !== 'function') {
         return sendJson(res, 500, { error: 'Fetch API is unavailable in this Node runtime.' });
@@ -362,7 +809,7 @@ async function handler(req, res, deps = {}) {
 
     try {
         const [realPlaces, weather] = await Promise.all([
-            fetchSupabaseRealPlaces(fetchFn, supabaseUrl, supabaseSecretKey, destination),
+            fetchSupabaseRealPlaces(fetchFn, supabaseUrl, supabaseSecretKey, destination, serperApiKey),
             fetchLiveWeather(fetchFn, destination)
         ]);
 
@@ -378,60 +825,49 @@ async function handler(req, res, deps = {}) {
             realPlaces
         });
 
-        const groqRes = await fetchFn(GROQ_CHAT_COMPLETIONS_URL, {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${groqApiKey}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                model: GROQ_MODEL,
-                response_format: { type: 'json_object' },
-                temperature: 0.4,
-                messages
-            })
+        const aiOutcome = await generateStructuredJsonWithFallback({
+            fetchFn,
+            groqApiKey,
+            geminiApiKey,
+            messages,
+            bypassModelCache: Boolean(deps.bypassModelCache),
+            temperature: 0.4,
+            geminiMaxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS
         });
 
-        if (!groqRes.ok) {
-            const errText = await groqRes.text().catch(() => '');
+        if (!aiOutcome.ok || !aiOutcome.parsed) {
             return sendJson(res, 502, {
-                error: `Groq API request failed with status ${groqRes.status}`,
-                details: errText.slice(0, 300)
+                error: aiOutcome.error,
+                status: aiOutcome.status,
+                modelTried: aiOutcome.modelTried,
+                details: aiOutcome.details || ''
             });
         }
 
-        const groqJson = await groqRes.json();
-        const content =
-            groqJson &&
-            Array.isArray(groqJson.choices) &&
-            groqJson.choices[0] &&
-            groqJson.choices[0].message &&
-            groqJson.choices[0].message.content;
-
-        if (!content) {
-            return sendJson(res, 502, { error: 'Groq returned an empty itinerary response.' });
-        }
-
-        let parsedItinerary;
-        try {
-            parsedItinerary = typeof content === 'string' ? JSON.parse(content) : content;
-        } catch (parseErr) {
-            return sendJson(res, 502, {
-                error: 'Groq returned malformed JSON.',
-                details: String(content).slice(0, 300)
-            });
-        }
-
-        const itinerary = normalizeItineraryPayload(parsedItinerary, {
+        const itinerary = normalizeItineraryPayload(aiOutcome.parsed, {
             days,
             people,
-            budgetPerPerson
+            budgetPerPerson,
+            destination
         });
+
+        await enrichItineraryDays({
+            itinerary,
+            destination,
+            realPlaces,
+            fetchFn,
+            serperApiKey
+        });
+
+        const finalRealPlaces =
+            Array.isArray(realPlaces) && realPlaces.length > 0
+                ? realPlaces
+                : buildFallbackRealPlacesFromItinerary(itinerary, destination);
 
         return sendJson(res, 200, {
             weather,
             itinerary,
-            realPlaces
+            realPlaces: finalRealPlaces
         });
     } catch (err) {
         console.error('Error in /api/plan-trip:', err);
@@ -441,10 +877,28 @@ async function handler(req, res, deps = {}) {
     }
 }
 
-handler.GROQ_MODEL = GROQ_MODEL;
+handler.GROQ_CHAT_COMPLETIONS_URL = GROQ_CHAT_COMPLETIONS_URL;
+handler.GROQ_MODELS_URL = GROQ_MODELS_URL;
+handler.GEMINI_GENERATE_URL = GEMINI_GENERATE_URL;
+handler.GEMINI_MAX_OUTPUT_TOKENS = GEMINI_MAX_OUTPUT_TOKENS;
+handler.NON_CHAT_MODEL_PATTERN = NON_CHAT_MODEL_PATTERN;
+handler.GROQ_LLAMA_MAX_TOKENS = GROQ_LLAMA_MAX_TOKENS;
+handler.GROQ_QWEN_MAX_TOKENS = GROQ_QWEN_MAX_TOKENS;
+handler.getMaxTokensForModel = getMaxTokensForModel;
+handler.extractJsonFromText = extractJsonFromText;
+handler.rankGroqChatModels = rankGroqChatModels;
+handler.selectPreferredGroqModel = selectPreferredGroqModel;
+handler.resolveActiveGroqModel = resolveActiveGroqModel;
+handler.resetCachedGroqModel = resetCachedGroqModel;
+handler.callGeminiFallback = callGeminiFallback;
+handler.generateStructuredJsonWithFallback = generateStructuredJsonWithFallback;
 handler.fetchSupabaseRealPlaces = fetchSupabaseRealPlaces;
+handler.buildPlanTripSerperBuckets = buildPlanTripSerperBuckets;
 handler.fetchLiveWeather = fetchLiveWeather;
 handler.buildGroqMessages = buildGroqMessages;
 handler.normalizeItineraryPayload = normalizeItineraryPayload;
+handler.enrichItineraryDays = enrichItineraryDays;
+handler.toTitleCase = toTitleCase;
+handler.buildFallbackRealPlacesFromItinerary = buildFallbackRealPlacesFromItinerary;
 
 module.exports = handler;
