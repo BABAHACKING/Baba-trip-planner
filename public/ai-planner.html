@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan with AI ✨ - Smart Budget Trip Planner | India Tourist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/footer.css">
+    <link rel="stylesheet" href="css/district-guide.css">
+    <style>
+        .ai-hero-shell {
+            max-width: 1140px;
+            margin: 18px auto 24px auto;
+            padding: 36px 30px;
+            border-radius: 20px;
+            background: radial-gradient(circle at top right, rgba(232, 154, 93, 0.16), rgba(44, 53, 45, 0.92) 55%, #1E241F 100%);
+            border: 1px solid rgba(232, 154, 93, 0.25);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+            text-align: center;
+        }
+
+        .ai-hero-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px;
+            border-radius: 50px;
+            background: rgba(198, 169, 105, 0.16);
+            border: 1px solid rgba(198, 169, 105, 0.42);
+            color: #E7CE8E;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .ai-hero-shell h1 {
+            font-size: 2.45rem;
+            font-weight: 700;
+            color: #FDFCF8;
+            margin: 0 0 10px 0;
+            line-height: 1.2;
+        }
+
+        .ai-hero-shell p {
+            color: #B4C2B7;
+            font-size: 1.02rem;
+            max-width: 720px;
+            margin: 0 auto;
+            line-height: 1.65;
+        }
+
+        .ai-main-container {
+            max-width: 1140px;
+            margin: 0 auto 60px auto;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        .ai-form-card {
+            background: #232A24;
+            border-radius: 18px;
+            padding: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+            margin-bottom: 30px;
+        }
+
+        .ai-form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .ai-field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .ai-field label {
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: #E89A5D;
+            letter-spacing: 0.3px;
+        }
+
+        .ai-input,
+        .ai-select {
+            background: #171B17;
+            color: #FDFCF8;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 12px 14px;
+            font-size: 0.96rem;
+            font-family: 'Poppins', sans-serif;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .ai-input:focus,
+        .ai-select:focus {
+            border-color: #E89A5D;
+            box-shadow: 0 0 0 3px rgba(232, 154, 93, 0.18);
+        }
+
+        .ai-pills-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .ai-pills-group label {
+            display: block;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: #C6A969;
+            margin-bottom: 10px;
+        }
+
+        .ai-pills-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .ai-pill-btn {
+            background: #171B17;
+            color: #D2DDD3;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 50px;
+            padding: 9px 17px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ai-pill-btn:hover {
+            border-color: rgba(232, 154, 93, 0.65);
+            color: #FDFCF8;
+        }
+
+        .ai-pill-btn.active {
+            background: linear-gradient(135deg, #E89A5D, #C6A969);
+            color: #1A1C1A;
+            border-color: #E89A5D;
+            box-shadow: 0 4px 14px rgba(232, 154, 93, 0.35);
+        }
+
+        .ai-submit-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .ai-submit-note {
+            font-size: 0.84rem;
+            color: #A0AFA5;
+        }
+
+        .ai-submit-btn {
+            background: linear-gradient(135deg, #E89A5D, #D17D3E);
+            color: #1A1C1A;
+            border: none;
+            border-radius: 50px;
+            padding: 13px 30px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(232, 154, 93, 0.38);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .ai-submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 9px 26px rgba(232, 154, 93, 0.52);
+        }
+
+        .ai-submit-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .ai-status-box {
+            display: none;
+            background: #232A24;
+            border-radius: 16px;
+            padding: 36px 24px;
+            text-align: center;
+            border: 1px solid rgba(232, 154, 93, 0.32);
+            margin-bottom: 28px;
+        }
+
+        .ai-status-box.visible {
+            display: block;
+        }
+
+        .ai-status-box.is-error {
+            border-color: rgba(235, 87, 87, 0.55);
+            background: rgba(75, 28, 28, 0.32);
+        }
+
+        .ai-spinner {
+            width: 44px;
+            height: 44px;
+            margin: 0 auto 14px auto;
+            border: 4px solid rgba(232, 154, 93, 0.22);
+            border-top-color: #E89A5D;
+            border-radius: 50%;
+            animation: aiSpin 0.85s linear infinite;
+        }
+
+        @keyframes aiSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .ai-results {
+            display: none;
+            flex-direction: column;
+            gap: 26px;
+        }
+
+        .ai-results.visible {
+            display: flex;
+        }
+
+        .ai-panel {
+            background: #2C352D;
+            border-radius: 16px;
+            padding: 24px 26px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+
+        .ai-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        }
+
+        .ai-panel-header h2 {
+            margin: 0;
+            font-size: 1.38rem;
+            color: #FDFCF8;
+        }
+
+        .ai-gold-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(198, 169, 105, 0.18);
+            border: 1px solid rgba(198, 169, 105, 0.45);
+            color: #E7CE8E;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .weather-banner-summary {
+            color: #E0E7DF;
+            line-height: 1.7;
+            font-size: 0.98rem;
+            margin: 0 0 18px 0;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: rgba(26, 28, 26, 0.58);
+            border-left: 4px solid #E89A5D;
+        }
+
+        .weather-days-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .weather-day-pill {
+            background: #1D231E;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px 14px;
+            text-align: center;
+        }
+
+        .weather-day-date {
+            font-size: 0.8rem;
+            color: #E89A5D;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .weather-day-temps {
+            font-size: 1.04rem;
+            font-weight: 700;
+            color: #FDFCF8;
+        }
+
+        .weather-day-rain {
+            font-size: 0.78rem;
+            color: #A0AFA5;
+            margin-top: 3px;
+        }
+
+        .budget-summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .budget-metric-box {
+            background: #1D231E;
+            border-radius: 12px;
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .budget-metric-box.highlight {
+            border-color: rgba(232, 154, 93, 0.55);
+            background: linear-gradient(135deg, rgba(232, 154, 93, 0.14), rgba(198, 169, 105, 0.1));
+        }
+
+        .budget-metric-label {
+            font-size: 0.78rem;
+            color: #A0AFA5;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 4px;
+        }
+
+        .budget-metric-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #FDFCF8;
+        }
+
+        .budget-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        .budget-table th,
+        .budget-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .budget-table th {
+            color: #E89A5D;
+            font-weight: 600;
+        }
+
+        .budget-table td {
+            color: #E0E7DF;
+        }
+
+        .budget-table tr.total-row td {
+            font-weight: 700;
+            color: #FFD166;
+            border-bottom: none;
+        }
+
+        .transport-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 14px;
+        }
+
+        .transport-card {
+            background: #1D231E;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 16px 18px;
+        }
+
+        .transport-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .transport-mode {
+            font-weight: 700;
+            color: #E89A5D;
+            font-size: 1rem;
+        }
+
+        .transport-cost {
+            background: rgba(89, 126, 82, 0.25);
+            color: #B4E0AD;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .transport-route {
+            color: #FDFCF8;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            margin: 0 0 6px 0;
+        }
+
+        .transport-notes {
+            color: #A0AFA5;
+            font-size: 0.84rem;
+            margin: 0;
+        }
+
+        .itinerary-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .day-card {
+            background: #1D231E;
+            border-radius: 14px;
+            padding: 20px 22px;
+            border-left: 4px solid #E89A5D;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .day-card-title {
+            margin: 0 0 14px 0;
+            font-size: 1.15rem;
+            color: #FDFCF8;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .day-badge {
+            background: #E89A5D;
+            color: #1A1C1A;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .day-slots-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .day-slot-box {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .day-slot-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #C6A969;
+            margin-bottom: 5px;
+        }
+
+        .day-slot-text {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #E0E7DF;
+            line-height: 1.55;
+        }
+
+        .real-places-empty {
+            color: #A0AFA5;
+            font-size: 0.95rem;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 640px) {
+            .ai-hero-shell {
+                padding: 26px 18px;
+                margin: 14px 16px 22px 16px;
+            }
+
+            .ai-hero-shell h1 {
+                font-size: 1.8rem;
+            }
+
+            .ai-form-card {
+                padding: 20px 16px;
+            }
+
+            .ai-submit-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body class="district-page">
+
+    <header>
+        <div class="logo">India Tourist</div>
+        <nav>
+            <ul class="nav-links">
+                <li><a href="home.html">Home</a></li>
+                <li><a href="ai-planner.html" style="color: #E89A5D; font-weight: 600;">Plan with AI ✨</a></li>
+                <li><a href="/wizard">Plan Route</a></li>
+                <li><a href="/profile">My Profile</a></li>
+                <li><a href="gallery.html">Gallery</a></li>
+                <li><a href="packages.html">Packages</a></li>
+                <li><a href="contact.html">Contact</a></li>
+                <li><a href="/login">Login</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <div class="back-nav-container">
+        <button type="button" onclick="goBack()" class="back-btn" title="Return 1 step back">← Back</button>
+    </div>
+
+    <div class="ai-main-container">
+        <section class="ai-hero-shell">
+            <div class="ai-hero-tag">Live Weather + Verified UP Places + AI Budget Engine</div>
+            <h1>Plan Your Budget Trip with AI ✨</h1>
+            <p>
+                Enter your starting point, destination, group size, and budget in ₹. We combine real cached places, live Open-Meteo weather forecasts, and AI itinerary planning tailored for Indian travelers.
+            </p>
+        </section>
+
+        <section class="ai-form-card">
+            <form id="ai-planner-form">
+                <div class="ai-form-grid">
+                    <div class="ai-field">
+                        <label for="starting-city">Starting City</label>
+                        <input
+                            type="text"
+                            id="starting-city"
+                            name="startingCity"
+                            class="ai-input"
+                            list="starting-city-options"
+                            placeholder="e.g., Delhi, Varanasi"
+                            value="Delhi"
+                            required
+                        >
+                        <datalist id="starting-city-options">
+                            <option value="Delhi"></option>
+                            <option value="Varanasi"></option>
+                            <option value="Lucknow"></option>
+                            <option value="Prayagraj"></option>
+                            <option value="Agra"></option>
+                            <option value="Jaipur"></option>
+                            <option value="Mumbai"></option>
+                        </datalist>
+                    </div>
+
+                    <div class="ai-field">
+                        <label for="destination">Destination</label>
+                        <input
+                            type="text"
+                            id="destination"
+                            name="destination"
+                            class="ai-input"
+                            list="destination-options"
+                            placeholder="e.g., Manali, Agra, Varanasi"
+                            value="Varanasi"
+                            required
+                        >
+                        <datalist id="destination-options">
+                            <option value="Varanasi"></option>
+                            <option value="Agra"></option>
+                            <option value="Manali"></option>
+                            <option value="Ayodhya"></option>
+                            <option value="Mirzapur"></option>
+                            <option value="Sonbhadra"></option>
+                            <option value="Lucknow"></option>
+                            <option value="Rishikesh"></option>
+                        </datalist>
+                    </div>
+
+                    <div class="ai-field">
+                        <label for="days">Number of Days (1-7)</label>
+                        <input
+                            type="number"
+                            id="days"
+                            name="days"
+                            class="ai-input"
+                            min="1"
+                            max="7"
+                            value="3"
+                            required
+                        >
+                    </div>
+
+                    <div class="ai-field">
+                        <label for="people">Group Size (Travelers)</label>
+                        <input
+                            type="number"
+                            id="people"
+                            name="people"
+                            class="ai-input"
+                            min="1"
+                            max="50"
+                            value="2"
+                            required
+                        >
+                    </div>
+
+                    <div class="ai-field">
+                        <label for="budget-per-person">Budget Per Person (₹)</label>
+                        <input
+                            type="number"
+                            id="budget-per-person"
+                            name="budgetPerPerson"
+                            class="ai-input"
+                            min="500"
+                            step="100"
+                            value="6000"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="ai-pills-section">
+                    <div class="ai-pills-group">
+                        <label>Group Type</label>
+                        <div class="ai-pills-row" id="group-type-pills" role="group" aria-label="Group Type">
+                            <button type="button" class="ai-pill-btn" data-group-type="Solo" aria-pressed="false">Solo</button>
+                            <button type="button" class="ai-pill-btn active" data-group-type="Friends" aria-pressed="true">Friends</button>
+                            <button type="button" class="ai-pill-btn" data-group-type="Couple" aria-pressed="false">Couple</button>
+                            <button type="button" class="ai-pill-btn" data-group-type="Family" aria-pressed="false">Family</button>
+                        </div>
+                    </div>
+
+                    <div class="ai-pills-group">
+                        <label>Trip Vibe</label>
+                        <div class="ai-pills-row" id="vibe-pills" role="group" aria-label="Trip Vibe">
+                            <button type="button" class="ai-pill-btn" data-vibe="Adventure" aria-pressed="false">Adventure</button>
+                            <button type="button" class="ai-pill-btn active" data-vibe="Spiritual" aria-pressed="true">Spiritual</button>
+                            <button type="button" class="ai-pill-btn" data-vibe="Nature & Chill" aria-pressed="false">Nature &amp; Chill</button>
+                            <button type="button" class="ai-pill-btn" data-vibe="Heritage" aria-pressed="false">Heritage</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ai-submit-row">
+                    <span class="ai-submit-note" id="ai-total-cap-preview">Total group cap: ₹12,000 for 2 travelers</span>
+                    <button type="submit" id="ai-submit-btn" class="ai-submit-btn">Generate AI Trip Plan ✨</button>
+                </div>
+            </form>
+        </section>
+
+        <div id="ai-status-box" class="ai-status-box" aria-live="polite">
+            <div class="ai-spinner" id="ai-status-spinner" aria-hidden="true"></div>
+            <h3 id="ai-status-title" style="margin: 0 0 8px 0; color: #FDFCF8;">Crafting your personalized budget trip...</h3>
+            <p id="ai-status-desc" style="margin: 0; color: #A0AFA5;">Checking real places, fetching live weather, and building your day-by-day plan.</p>
+        </div>
+
+        <div id="ai-results-section" class="ai-results">
+            <!-- 1. Weather & Packing Alert Banner -->
+            <section class="ai-panel" id="weather-banner-card">
+                <div class="ai-panel-header">
+                    <h2>🌤️ Live Weather &amp; Packing Alert</h2>
+                    <span class="ai-gold-badge" id="weather-location-badge">Open-Meteo Forecast</span>
+                </div>
+                <p class="weather-banner-summary" id="ai-trip-summary"></p>
+                <div class="weather-days-grid" id="weather-days-grid"></div>
+            </section>
+
+            <!-- 2. Per-Person & Total Budget Breakdown -->
+            <section class="ai-panel" id="budget-breakdown-card">
+                <div class="ai-panel-header">
+                    <h2>💰 Budget Breakdown (INR)</h2>
+                    <span class="ai-gold-badge" id="budget-fit-badge">Fits Budget</span>
+                </div>
+                <div class="budget-summary-cards" id="budget-summary-cards"></div>
+                <table class="budget-table">
+                    <thead>
+                        <tr>
+                            <th>Expense Category</th>
+                            <th>Per Person (₹)</th>
+                            <th id="budget-group-col-header">Group Total (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="budget-table-body"></tbody>
+                </table>
+            </section>
+
+            <!-- 3. How to Reach & Local Transport -->
+            <section class="ai-panel" id="transport-guide-card">
+                <div class="ai-panel-header">
+                    <h2>🚆 How to Reach &amp; Local Transport</h2>
+                    <span class="ai-gold-badge" id="transport-route-badge">Route Guide</span>
+                </div>
+                <div class="transport-grid" id="transport-grid"></div>
+            </section>
+
+            <!-- 4. Day-by-Day Itinerary -->
+            <section class="ai-panel" id="itinerary-days-container">
+                <div class="ai-panel-header">
+                    <h2>🗓️ Day-by-Day Itinerary</h2>
+                    <span class="ai-gold-badge" id="itinerary-days-badge">3 Days</span>
+                </div>
+                <div class="itinerary-timeline" id="itinerary-timeline"></div>
+            </section>
+
+            <!-- 5. Recommended Real Places & Hotels -->
+            <section class="ai-panel" id="real-places-container">
+                <div class="ai-panel-header">
+                    <h2>📍 Recommended Real Places &amp; Hotels</h2>
+                    <span class="ai-gold-badge" id="real-places-badge">Supabase Verified</span>
+                </div>
+                <div class="place-cards-grid" id="real-places-grid"></div>
+            </section>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-grid">
+                <div class="footer-column">
+                    <h3>Our Services</h3>
+                    <ul class="footer-links">
+                        <li><a href="packages.html">Tour Packages</a></li>
+                        <li><a href="ai-planner.html">AI Trip Planner</a></li>
+                        <li><a href="home.html">Hotels Booking</a></li>
+                        <li><a href="gallery.html">Photo Gallery</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>UP District Guides</h3>
+                    <ul class="footer-links">
+                        <li><a href="district.html?name=Varanasi">Varanasi Tour</a></li>
+                        <li><a href="district.html?name=Agra">Agra Taj Mahal</a></li>
+                        <li><a href="district.html?name=Ayodhya">Ayodhya Darshan</a></li>
+                        <li><a href="district.html?name=Mirzapur">Mirzapur Waterfalls</a></li>
+                        <li><a href="district.html?name=Sonbhadra">Sonbhadra Wonders</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Quick Navigation</h3>
+                    <ul class="footer-links">
+                        <li><a href="home.html">Home</a></li>
+                        <li><a href="/wizard">Plan Route</a></li>
+                        <li><a href="contact.html">Contact Us</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div class="footer-bottom-content">
+                    <div class="copyright">
+                        © 2026 India Tourist. All Rights Reserved.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const FALLBACK_IMAGES = {
+                sacred_places: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=80',
+                heritage_places: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80',
+                waterfalls_mountains: 'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=900&q=80',
+                parks_malls: 'https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=900&q=80',
+                tourist_place: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80',
+                hotel: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=900&q=80',
+                restaurant: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80'
+            };
+
+            let selectedGroupType = 'Friends';
+            let selectedVibe = 'Spiritual';
+
+            window.goBack = function () {
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = 'home.html';
+                }
+            };
+
+            function formatINR(amount) {
+                const n = Number(amount);
+                if (!Number.isFinite(n)) return '₹0';
+                return `₹${Math.round(n).toLocaleString('en-IN')}`;
+            }
+
+            function getFallbackUrl(place) {
+                if (place && place.category && FALLBACK_IMAGES[place.category]) {
+                    return FALLBACK_IMAGES[place.category];
+                }
+                if (place && place.place_type && FALLBACK_IMAGES[place.place_type]) {
+                    return FALLBACK_IMAGES[place.place_type];
+                }
+                return FALLBACK_IMAGES.tourist_place;
+            }
+
+            function getGoogleMapUrl(place, destination) {
+                const lat = Number(place.latitude);
+                const lon = Number(place.longitude);
+                if (
+                    place.latitude !== null &&
+                    place.longitude !== null &&
+                    place.latitude !== '' &&
+                    place.longitude !== '' &&
+                    Number.isFinite(lat) &&
+                    Number.isFinite(lon)
+                ) {
+                    return `https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}`;
+                }
+                const query = [place.name, place.address || place.district || destination, 'India'].filter(Boolean).join(', ');
+                return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+            }
+
+            function updateBudgetCapPreview() {
+                const people = Math.max(1, parseInt(document.getElementById('people').value, 10) || 1);
+                const perPerson = Math.max(500, parseInt(document.getElementById('budget-per-person').value, 10) || 0);
+                document.getElementById('ai-total-cap-preview').textContent =
+                    `Total group cap: ${formatINR(people * perPerson)} for ${people} traveler${people === 1 ? '' : 's'}`;
+            }
+
+            function showLoadingState() {
+                const statusBox = document.getElementById('ai-status-box');
+                const spinner = document.getElementById('ai-status-spinner');
+                const results = document.getElementById('ai-results-section');
+                statusBox.classList.remove('is-error');
+                statusBox.classList.add('visible');
+                spinner.style.display = 'block';
+                document.getElementById('ai-status-title').textContent = 'Crafting your personalized budget trip...';
+                document.getElementById('ai-status-desc').textContent =
+                    'Fetching live Open-Meteo weather, checking verified local spots, and building your itinerary.';
+                results.classList.remove('visible');
+            }
+
+            function showErrorState(message) {
+                const statusBox = document.getElementById('ai-status-box');
+                const spinner = document.getElementById('ai-status-spinner');
+                statusBox.classList.add('visible', 'is-error');
+                spinner.style.display = 'none';
+                document.getElementById('ai-status-title').textContent = 'Could not generate itinerary';
+                document.getElementById('ai-status-desc').textContent = message;
+            }
+
+            function renderWeatherSection(weather, itinerary, destination) {
+                document.getElementById('weather-location-badge').textContent =
+                    weather && weather.available && weather.location
+                        ? `${weather.location} (5-Day Forecast)`
+                        : `${destination} Forecast`;
+
+                document.getElementById('ai-trip-summary').textContent =
+                    (itinerary && itinerary.summary) ||
+                    `Personalized budget trip overview for ${destination}.`;
+
+                const grid = document.getElementById('weather-days-grid');
+                grid.innerHTML = '';
+
+                const daily = weather && Array.isArray(weather.daily) ? weather.daily : [];
+                if (daily.length === 0) {
+                    const note = document.createElement('p');
+                    note.className = 'real-places-empty';
+                    note.textContent = 'Live 5-day weather forecast was unavailable for this location; packing guidance above uses seasonal averages.';
+                    grid.appendChild(note);
+                    return;
+                }
+
+                daily.forEach((day) => {
+                    const pill = document.createElement('div');
+                    pill.className = 'weather-day-pill';
+
+                    const dateEl = document.createElement('div');
+                    dateEl.className = 'weather-day-date';
+                    dateEl.textContent = day.date || '';
+                    pill.appendChild(dateEl);
+
+                    const tempEl = document.createElement('div');
+                    tempEl.className = 'weather-day-temps';
+                    tempEl.textContent = `${day.tempMin ?? '--'}°C – ${day.tempMax ?? '--'}°C`;
+                    pill.appendChild(tempEl);
+
+                    const rainEl = document.createElement('div');
+                    rainEl.className = 'weather-day-rain';
+                    rainEl.textContent = `💧 Rain: ${day.precipitationProbabilityMax ?? 0}%`;
+                    pill.appendChild(rainEl);
+
+                    grid.appendChild(pill);
+                });
+            }
+
+            function renderBudgetSection(itinerary, people, targetBudgetPerPerson) {
+                const budget = (itinerary && itinerary.budgetBreakdown) || {};
+                const perPerson = Number(budget.totalPerPerson) || 0;
+                const totalGroup = Number(budget.totalGroup) || perPerson * people;
+
+                document.getElementById('budget-fit-badge').textContent =
+                    perPerson <= targetBudgetPerPerson
+                        ? `Within Target (${formatINR(targetBudgetPerPerson)} / person)`
+                        : `Target: ${formatINR(targetBudgetPerPerson)} / person`;
+
+                document.getElementById('budget-group-col-header').textContent =
+                    `Group Total (${people} traveler${people === 1 ? '' : 's'}) (₹)`;
+
+                const cardsEl = document.getElementById('budget-summary-cards');
+                cardsEl.innerHTML = '';
+
+                const summaryMetrics = [
+                    { label: 'Total Per Person', value: formatINR(perPerson), highlight: true },
+                    { label: `Total Group (${people})`, value: formatINR(totalGroup), highlight: true },
+                    { label: 'Stay + Food / Person', value: formatINR((Number(budget.stay) || 0) + (Number(budget.food) || 0)) },
+                    { label: 'Transport / Person', value: formatINR(budget.transport || 0) }
+                ];
+
+                summaryMetrics.forEach((m) => {
+                    const box = document.createElement('div');
+                    box.className = m.highlight ? 'budget-metric-box highlight' : 'budget-metric-box';
+                    const lbl = document.createElement('div');
+                    lbl.className = 'budget-metric-label';
+                    lbl.textContent = m.label;
+                    const val = document.createElement('div');
+                    val.className = 'budget-metric-value';
+                    val.textContent = m.value;
+                    box.appendChild(lbl);
+                    box.appendChild(val);
+                    cardsEl.appendChild(box);
+                });
+
+                const tbody = document.getElementById('budget-table-body');
+                tbody.innerHTML = '';
+                const rows = [
+                    { label: 'Transport (Intercity + Local)', val: Number(budget.transport) || 0 },
+                    { label: 'Stay & Accommodation', val: Number(budget.stay) || 0 },
+                    { label: 'Meals & Local Food', val: Number(budget.food) || 0 },
+                    { label: 'Entry Fees & Activities', val: Number(budget.activities) || 0 },
+                    { label: 'Emergency / Misc Buffer', val: Number(budget.buffer) || 0 },
+                    { label: 'Total Estimated Trip Cost', val: perPerson, total: true }
+                ];
+
+                rows.forEach((r) => {
+                    const tr = document.createElement('tr');
+                    if (r.total) tr.className = 'total-row';
+                    const td1 = document.createElement('td');
+                    td1.textContent = r.label;
+                    const td2 = document.createElement('td');
+                    td2.textContent = formatINR(r.val);
+                    const td3 = document.createElement('td');
+                    td3.textContent = formatINR(r.total ? totalGroup : r.val * people);
+                    tr.appendChild(td1);
+                    tr.appendChild(td2);
+                    tr.appendChild(td3);
+                    tbody.appendChild(tr);
+                });
+            }
+
+            function renderTransportSection(itinerary, startingCity, destination) {
+                document.getElementById('transport-route-badge').textContent = `${startingCity} → ${destination}`;
+                const grid = document.getElementById('transport-grid');
+                grid.innerHTML = '';
+
+                const list = itinerary && Array.isArray(itinerary.transport) ? itinerary.transport : [];
+                if (list.length === 0) {
+                    const p = document.createElement('p');
+                    p.className = 'real-places-empty';
+                    p.textContent = `No transport segments returned for ${startingCity} → ${destination}.`;
+                    grid.appendChild(p);
+                    return;
+                }
+
+                list.forEach((item) => {
+                    const card = document.createElement('div');
+                    card.className = 'transport-card';
+
+                    const top = document.createElement('div');
+                    top.className = 'transport-card-top';
+                    const mode = document.createElement('span');
+                    mode.className = 'transport-mode';
+                    mode.textContent = item.mode || 'Transit';
+                    const cost = document.createElement('span');
+                    cost.className = 'transport-cost';
+                    cost.textContent = `${formatINR(item.estimatedCostPerPerson || 0)} / person`;
+                    top.appendChild(mode);
+                    top.appendChild(cost);
+                    card.appendChild(top);
+
+                    const routeP = document.createElement('p');
+                    routeP.className = 'transport-route';
+                    routeP.textContent = item.route || '';
+                    card.appendChild(routeP);
+
+                    if (item.notes) {
+                        const notesP = document.createElement('p');
+                        notesP.className = 'transport-notes';
+                        notesP.textContent = item.notes;
+                        card.appendChild(notesP);
+                    }
+
+                    grid.appendChild(card);
+                });
+            }
+
+            function renderItineraryDays(itinerary) {
+                const days = itinerary && Array.isArray(itinerary.days) ? itinerary.days : [];
+                document.getElementById('itinerary-days-badge').textContent =
+                    `${days.length} Day${days.length === 1 ? '' : 's'}`;
+
+                const timeline = document.getElementById('itinerary-timeline');
+                timeline.innerHTML = '';
+
+                days.forEach((d, index) => {
+                    const dayCard = document.createElement('article');
+                    dayCard.className = 'day-card';
+
+                    const titleHeading = document.createElement('h3');
+                    titleHeading.className = 'day-card-title';
+                    const badge = document.createElement('span');
+                    badge.className = 'day-badge';
+                    badge.textContent = `Day ${d.day || index + 1}`;
+                    const titleText = document.createElement('span');
+                    titleText.textContent = d.title || `Day ${index + 1}`;
+                    titleHeading.appendChild(badge);
+                    titleHeading.appendChild(titleText);
+                    dayCard.appendChild(titleHeading);
+
+                    const slotsGrid = document.createElement('div');
+                    slotsGrid.className = 'day-slots-grid';
+
+                    const slots = [
+                        { label: '☀️ Morning', value: d.morning },
+                        { label: '🏛️ Afternoon', value: d.afternoon },
+                        { label: '🌅 Evening', value: d.evening },
+                        { label: '🍽️ Food Spot', value: d.foodSpot },
+                        { label: '🏨 Stay Tip', value: d.stayTip }
+                    ];
+
+                    slots.forEach((s) => {
+                        const box = document.createElement('div');
+                        box.className = 'day-slot-box';
+                        const lbl = document.createElement('div');
+                        lbl.className = 'day-slot-label';
+                        lbl.textContent = s.label;
+                        const txt = document.createElement('p');
+                        txt.className = 'day-slot-text';
+                        txt.textContent = s.value || 'Explore nearby highlights.';
+                        box.appendChild(lbl);
+                        box.appendChild(txt);
+                        slotsGrid.appendChild(box);
+                    });
+
+                    dayCard.appendChild(slotsGrid);
+                    timeline.appendChild(dayCard);
+                });
+            }
+
+            function renderRealPlaces(realPlaces, destination) {
+                const grid = document.getElementById('real-places-grid');
+                grid.innerHTML = '';
+
+                const list = Array.isArray(realPlaces) ? realPlaces : [];
+                document.getElementById('real-places-badge').textContent =
+                    list.length > 0 ? `${list.length} Saved in Supabase` : 'AI Suggested';
+
+                if (list.length === 0) {
+                    const p = document.createElement('p');
+                    p.className = 'real-places-empty';
+                    p.style.gridColumn = '1 / -1';
+                    p.textContent =
+                        `No pre-cached Supabase places were stored yet for ${destination}. The day-by-day itinerary above is tailored live for your trip.`;
+                    grid.appendChild(p);
+                    return;
+                }
+
+                const typeLabels = {
+                    tourist_place: 'Tourist Place',
+                    hotel: 'Hotel',
+                    restaurant: 'Restaurant'
+                };
+
+                list.forEach((place) => {
+                    const card = document.createElement('article');
+                    card.className = 'place-card';
+
+                    const imageWrap = document.createElement('div');
+                    imageWrap.className = 'place-card-image';
+
+                    const fallbackUrl = getFallbackUrl(place);
+                    const img = document.createElement('img');
+                    img.loading = 'lazy';
+                    img.alt = place.name || destination;
+                    img.setAttribute('onerror', `this.onerror=null;this.src='${fallbackUrl}';`);
+                    img.src =
+                        place.image_url && String(place.image_url).trim()
+                            ? String(place.image_url).trim()
+                            : fallbackUrl;
+                    imageWrap.appendChild(img);
+                    card.appendChild(imageWrap);
+
+                    const body = document.createElement('div');
+                    body.style.padding = '16px 18px 8px 18px';
+                    body.style.display = 'flex';
+                    body.style.flexDirection = 'column';
+                    body.style.gap = '6px';
+
+                    const topRow = document.createElement('div');
+                    topRow.style.display = 'flex';
+                    topRow.style.justifyContent = 'space-between';
+                    topRow.style.alignItems = 'flex-start';
+                    topRow.style.gap = '10px';
+
+                    const nameEl = document.createElement('h3');
+                    nameEl.style.margin = '0';
+                    nameEl.style.fontSize = '1.12rem';
+                    nameEl.style.color = '#FDFCF8';
+                    nameEl.textContent = place.name || 'Place';
+                    topRow.appendChild(nameEl);
+
+                    if (place.rating) {
+                        const ratingBadge = document.createElement('span');
+                        ratingBadge.className = 'ai-gold-badge';
+                        ratingBadge.textContent = place.rating_count
+                            ? `⭐ ${Number(place.rating).toFixed(1)} (${Number(place.rating_count).toLocaleString()})`
+                            : `⭐ ${Number(place.rating).toFixed(1)}`;
+                        topRow.appendChild(ratingBadge);
+                    }
+                    body.appendChild(topRow);
+
+                    const typeTag = document.createElement('div');
+                    typeTag.style.fontSize = '0.84rem';
+                    typeTag.style.color = '#E89A5D';
+                    typeTag.style.fontWeight = '600';
+                    typeTag.textContent = `${typeLabels[place.place_type] || 'Place'} • ${place.area || destination}`;
+                    body.appendChild(typeTag);
+
+                    if (place.address) {
+                        const addr = document.createElement('p');
+                        addr.style.margin = '0';
+                        addr.style.fontSize = '0.84rem';
+                        addr.style.color = '#A0AFA5';
+                        addr.textContent = place.address;
+                        body.appendChild(addr);
+                    }
+
+                    card.appendChild(body);
+
+                    const actionsBar = document.createElement('div');
+                    actionsBar.className = 'place-card-actions';
+                    const mapLink = document.createElement('a');
+                    mapLink.className = 'card-action-btn card-btn-map';
+                    mapLink.href = getGoogleMapUrl(place, destination);
+                    mapLink.target = '_blank';
+                    mapLink.rel = 'noopener noreferrer';
+                    mapLink.textContent = '📍 Google Map';
+                    actionsBar.appendChild(mapLink);
+
+                    card.appendChild(actionsBar);
+                    grid.appendChild(card);
+                });
+            }
+
+            async function handleSubmit(e) {
+                e.preventDefault();
+
+                const startingCity = document.getElementById('starting-city').value.trim();
+                const destination = document.getElementById('destination').value.trim();
+                const days = Math.max(1, Math.min(7, parseInt(document.getElementById('days').value, 10) || 3));
+                const people = Math.max(1, parseInt(document.getElementById('people').value, 10) || 1);
+                const budgetPerPerson = Math.max(500, parseInt(document.getElementById('budget-per-person').value, 10) || 5000);
+
+                if (!startingCity || !destination) {
+                    showErrorState('Please enter both Starting City and Destination.');
+                    return;
+                }
+
+                const submitBtn = document.getElementById('ai-submit-btn');
+                submitBtn.disabled = true;
+                showLoadingState();
+
+                try {
+                    const res = await fetch('/api/plan-trip', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            startingCity,
+                            destination,
+                            days,
+                            people,
+                            budgetPerPerson,
+                            groupType: selectedGroupType,
+                            vibe: selectedVibe
+                        })
+                    });
+
+                    const payload = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        showErrorState(payload.error || `Server returned status ${res.status}`);
+                        return;
+                    }
+
+                    document.getElementById('ai-status-box').classList.remove('visible');
+                    renderWeatherSection(payload.weather, payload.itinerary, destination);
+                    renderBudgetSection(payload.itinerary, people, budgetPerPerson);
+                    renderTransportSection(payload.itinerary, startingCity, destination);
+                    renderItineraryDays(payload.itinerary);
+                    renderRealPlaces(payload.realPlaces, destination);
+
+                    document.getElementById('ai-results-section').classList.add('visible');
+                } catch (err) {
+                    console.error('AI trip planner error:', err);
+                    showErrorState('Unable to reach /api/plan-trip right now. Please try again.');
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                const groupButtons = document.querySelectorAll('#group-type-pills .ai-pill-btn');
+                groupButtons.forEach((btn) => {
+                    btn.addEventListener('click', function () {
+                        selectedGroupType = btn.getAttribute('data-group-type') || 'Friends';
+                        groupButtons.forEach((other) => {
+                            const active = other === btn;
+                            other.classList.toggle('active', active);
+                            other.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        });
+                    });
+                });
+
+                const vibeButtons = document.querySelectorAll('#vibe-pills .ai-pill-btn');
+                vibeButtons.forEach((btn) => {
+                    btn.addEventListener('click', function () {
+                        selectedVibe = btn.getAttribute('data-vibe') || 'Spiritual';
+                        vibeButtons.forEach((other) => {
+                            const active = other === btn;
+                            other.classList.toggle('active', active);
+                            other.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        });
+                    });
+                });
+
+                document.getElementById('people').addEventListener('input', updateBudgetCapPreview);
+                document.getElementById('budget-per-person').addEventListener('input', updateBudgetCapPreview);
+                document.getElementById('ai-planner-form').addEventListener('submit', handleSubmit);
+                updateBudgetCapPreview();
+            });
+        })();
+    </script>
+
+</body>
+
+</html>

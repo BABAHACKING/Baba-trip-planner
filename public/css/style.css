@@ -746,6 +746,36 @@
             left: 50%;
             transform: translateX(-50%);
             z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            width: max-content;
+            max-width: 92vw;
+        }
+
+        .nav-ai-link {
+            color: var(--primary-orange) !important;
+            font-weight: 600 !important;
+        }
+
+        .ai-planner-btn {
+            display: inline-block;
+            padding: 18px 34px;
+            background: linear-gradient(135deg, #E89A5D, #C6A969);
+            color: #1A1C1A;
+            text-decoration: none;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border-radius: 50px;
+            box-shadow: 0 4px 22px rgba(232, 154, 93, 0.48);
+            transition: all 0.3s ease;
+        }
+
+        .ai-planner-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(232, 154, 93, 0.68);
         }
 
         .route-planner-btn {
@@ -782,12 +812,14 @@
 
         @media (max-width: 768px) {
             .route-planner-cta {
-                bottom: 80px;
+                bottom: 58px;
+                gap: 10px;
             }
 
-            .route-planner-btn {
-                padding: 14px 30px;
-                font-size: 1rem;
+            .route-planner-btn,
+            .ai-planner-btn {
+                padding: 12px 22px;
+                font-size: 0.96rem;
             }
         }
 

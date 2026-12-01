@@ -21,11 +21,12 @@
     "server": "node server/index.js",
     "dev": "concurrently -n API,WEB -c cyan,green \"npm run server\" \"npm start\"",
     "build": "react-scripts build",
-    "test": "node tests/api.test.cjs && node tests/engine.test.mjs && node tests/wizard_flow.test.cjs && node tests/district_supabase.test.cjs",
+    "test": "node tests/api.test.cjs && node tests/engine.test.mjs && node tests/wizard_flow.test.cjs && node tests/district_supabase.test.cjs && node tests/ai_planner.test.cjs",
     "test:api": "node tests/api.test.cjs",
     "test:engine": "node tests/engine.test.mjs",
     "test:wizard": "node tests/wizard_flow.test.cjs",
-    "test:district": "node tests/district_supabase.test.cjs"
+    "test:district": "node tests/district_supabase.test.cjs",
+    "test:ai": "node tests/ai_planner.test.cjs"
   },
   "devDependencies": {
     "react-scripts": "5.0.1"

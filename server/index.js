@@ -15,6 +15,7 @@ const aiRoutes = require('./routes/aiRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const searchPlaceHandler = require('../api/search-place');
 const getDistrictHandler = require('../api/get-district');
+const planTripHandler = require('../api/plan-trip');
 
 function createApp() {
     const app = express();
@@ -75,6 +76,7 @@ function createApp() {
     app.use('/api/contact', contactRoutes);
     app.all('/api/search-place', searchPlaceHandler);
     app.all('/api/get-district', getDistrictHandler);
+    app.all('/api/plan-trip', planTripHandler);
 
     app.use('/api', (req, res) => {
         res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
